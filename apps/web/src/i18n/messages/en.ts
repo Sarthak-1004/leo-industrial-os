@@ -71,6 +71,8 @@ export const en = {
     useEmail: "Use email instead",
     useMobile: "Use mobile number instead",
     verifyTitle: "Enter the 6-digit code sent to {target}",
+    linkHint: "No code in the email? Open the sign-in link in it on this same device instead.",
+    linkExpired: "That sign-in link has expired or was already used. Request a new one below.",
     otpLabel: "One-time code",
     verify: "Verify and sign in",
     changeTarget: "Change number or email",

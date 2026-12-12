@@ -14,6 +14,7 @@ export type LoginLabels = {
   useEmail: string;
   useMobile: string;
   verifyTitle: string;
+  linkHint: string;
   otpLabel: string;
   verify: string;
   changeTarget: string;
@@ -58,6 +59,7 @@ function VerifyStep({ start, next, labels, onBack }: Omit<Props, "phoneEnabled">
         />
       </label>
       <ErrorText id="otp-error" message={error} />
+      {start.method === "email" && <p className="text-label-md text-text-muted">{labels.linkHint}</p>}
       <Button type="submit" variant="primary" className="min-h-12" disabled={pending}>
         {labels.verify}
       </Button>
@@ -82,6 +84,7 @@ function LoginFlow({ next, labels, phoneEnabled, onReset }: Props & { onReset: (
     <form action={action} className="flex flex-col gap-md">
       <h1 className="text-headline-md">{method === "phone" ? labels.signIn : labels.signInEmail}</h1>
       <input type="hidden" name="method" value={method} />
+      <input type="hidden" name="next" value={next} />
       {method === "phone" ? (
         <label className="flex flex-col gap-xs">
           <span className="text-label-md text-text-muted">{labels.mobileLabel}</span>

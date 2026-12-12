@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { appOrigin } from "@/lib/origin";
 import { isDemoMode } from "@/lib/supabase/env";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { emailSchema, mobileSchema, otpSchema } from "@/lib/validation";
@@ -43,7 +44,9 @@ export async function requestOtp(_prev: LoginState, formData: FormData): Promise
 
   const parsed = emailSchema.safeParse(formData.get("email") ?? "");
   if (!parsed.success) return { step: "request", method, error: "invalidEmail" };
-  const { error } = await supabase.auth.signInWithOtp({ email: parsed.data, options: { shouldCreateUser: true } });
+  // The email may carry a link instead of (or as well as) the code; it lands on /auth/callback.
+  const emailRedirectTo = `${await appOrigin()}/auth/callback?next=${encodeURIComponent(safeNext(formData.get("next")))}`;
+  const { error } = await supabase.auth.signInWithOtp({ email: parsed.data, options: { shouldCreateUser: true, emailRedirectTo } });
   if (error) {
     logAuthError("send", method, error);
     return { step: "request", method, error: "sendFailed" };

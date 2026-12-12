@@ -19,6 +19,7 @@ async function LoginScreen({ searchParams }: { searchParams: PageProps<"/login">
     useEmail: t("login.useEmail"),
     useMobile: t("login.useMobile"),
     verifyTitle: t("login.verifyTitle"),
+    linkHint: t("login.linkHint"),
     otpLabel: t("login.otpLabel"),
     verify: t("login.verify"),
     changeTarget: t("login.changeTarget"),
@@ -56,6 +57,9 @@ async function LoginScreen({ searchParams }: { searchParams: PageProps<"/login">
             <p className="text-headline-lg">Leo</p>
             <p className="text-body-md text-text-muted">{t("login.tagline")}</p>
           </div>
+          {params.link === "expired" && (
+            <p role="alert" className="rounded-md bg-warning-tint px-md py-sm text-label-md text-warning-text">{t("login.linkExpired")}</p>
+          )}
           <LoginForm next={next} labels={labels} phoneEnabled={providers.phone} />
         </div>
       </section>
