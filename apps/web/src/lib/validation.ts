@@ -80,3 +80,109 @@ export const companySettingsSchema = companySchema.extend({
     .enum(["", "micro", "small", "medium"])
     .transform((v) => (v === "" ? null : v)),
 });
+
+/**
+ * Rupee amount typed by a user → integer paise. Accepts "1,25,000", "125000.50", "₹ 1,25,000".
+ * Returns null for anything else (negative, more than 2 decimals, letters).
+ */
+export function parseRupeesToPaise(input: string): number | null {
+  const cleaned = input.replace(/[₹,\s]/g, "").replace(/^rs\.?/i, "");
+  if (!/^\d+(\.\d{1,2})?$/.test(cleaned)) return null;
+  const [whole, fraction = ""] = cleaned.split(".");
+  const paise = Number(whole) * 100 + Number(fraction.padEnd(2, "0"));
+  return Number.isSafeInteger(paise) ? paise : null;
+}
+
+/** Optional rupee field: "" → null, otherwise paise or an issue. */
+export const optionalRupees = z
+  .string()
+  .trim()
+  .transform((v, ctx) => {
+    if (v === "") return null;
+    const paise = parseRupeesToPaise(v);
+    if (paise === null) {
+      ctx.addIssue({ code: "custom", message: "invalidAmount" });
+      return z.NEVER;
+    }
+    return paise;
+  });
+
+export const requiredRupees = z.string().transform((v, ctx) => {
+  const paise = parseRupeesToPaise(v);
+  if (paise === null || paise <= 0) {
+    ctx.addIssue({ code: "custom", message: "invalidAmount" });
+    return z.NEVER;
+  }
+  return paise;
+});
+
+export const isoDateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, { message: "invalidDate" });
+
+/** Phone for a customer contact: Indian mobiles are normalised; other numbers kept as 10–15 digits. */
+export function normalizeContactPhone(input: string): string | null {
+  const mobile = normalizeIndianMobile(input);
+  if (mobile) return mobile;
+  const digits = input.replace(/\D/g, "");
+  return /^\d{10,15}$/.test(digits) ? digits : null;
+}
+
+const optionalTrimmed = (max: number) => z.string().trim().max(max).transform((v) => (v === "" ? null : v));
+
+export const customerSchema = z.object({
+  name: z.string().trim().min(2, { message: "nameRequired" }).max(200),
+  code: optionalTrimmed(40),
+  gstin: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .refine((v) => v === "" || isValidGstin(v), { message: "invalidGstin" })
+    .transform((v) => (v === "" ? null : v)),
+  city: optionalTrimmed(80),
+  billingAddress: optionalTrimmed(500),
+  shippingAddress: optionalTrimmed(500),
+  paymentTermsDays: z.coerce.number().int().min(0, { message: "invalidDays" }).max(365, { message: "invalidDays" }),
+  creditLimit: optionalRupees,
+  msmeAgreementDays: z
+    .string()
+    .trim()
+    .transform((v, ctx) => {
+      if (v === "") return null;
+      const n = Number(v);
+      if (!Number.isInteger(n) || n < 1 || n > 45) {
+        ctx.addIssue({ code: "custom", message: "invalidMsmeDays" });
+        return z.NEVER;
+      }
+      return n;
+    }),
+  preferredLocale: z.enum(["en", "gu", "hi"]),
+  collectorId: z
+    .string()
+    .trim()
+    .transform((v) => (v === "" ? null : v)),
+  notes: optionalTrimmed(2000),
+});
+
+export const contactSchema = z.object({
+  name: optionalTrimmed(120),
+  designation: optionalTrimmed(80),
+  phone: z
+    .string()
+    .trim()
+    .transform((v, ctx) => {
+      if (v === "") return null;
+      const phone = normalizeContactPhone(v);
+      if (!phone) {
+        ctx.addIssue({ code: "custom", message: "invalidPhone" });
+        return z.NEVER;
+      }
+      return phone;
+    }),
+  email: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .refine((v) => v === "" || z.email().safeParse(v).success, { message: "invalidEmail" })
+    .transform((v) => (v === "" ? null : v)),
+  whatsappOptIn: z.boolean(),
+  isPrimary: z.boolean(),
+});

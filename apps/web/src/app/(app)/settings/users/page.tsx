@@ -5,7 +5,7 @@ import { ROLES, type Role } from "@/lib/auth/permissions";
 import { can, getSession, type Session } from "@/lib/auth/session";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { formatIndianMobile } from "@/lib/validation";
-import { NoAccess } from "../no-access";
+import { NoAccess } from "@/components/ui/no-access";
 import { InviteForm, MemberControls, RevokeInviteButton } from "./user-controls";
 
 export const metadata = { title: "Users & roles" };

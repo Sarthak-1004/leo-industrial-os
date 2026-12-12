@@ -49,3 +49,22 @@ export async function expectDbError(promise: Promise<unknown>): Promise<string> 
   }
   throw new Error("Expected the database to reject this operation, but it succeeded");
 }
+
+/** Calls `public.<fn>` with named arguments as the given user. */
+export async function rpcAs<T = unknown>(
+  db: TestDb,
+  userId: string | null,
+  fn: string,
+  args: Record<string, unknown>,
+): Promise<T> {
+  const names = Object.keys(args);
+  const sql = `select public.${fn}(${names.map((n, i) => `${n} => $${i + 1}`).join(", ")}) as result`;
+  return asUser(db, userId, async () => {
+    const res = await db.query<{ result: T }>(sql, Object.values(args));
+    return res.rows[0]?.result as T;
+  });
+}
+
+export async function selectAs<T>(db: TestDb, userId: string | null, sql: string, params: unknown[] = []) {
+  return asUser(db, userId, async () => (await db.query<T>(sql, params)).rows);
+}

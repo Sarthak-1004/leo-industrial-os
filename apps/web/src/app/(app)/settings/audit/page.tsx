@@ -2,7 +2,7 @@ import { getTranslator } from "@/i18n/server";
 import { formatDate } from "@/lib/format";
 import { can, getSession } from "@/lib/auth/session";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { NoAccess } from "../no-access";
+import { NoAccess } from "@/components/ui/no-access";
 
 export const metadata = { title: "Audit log" };
 

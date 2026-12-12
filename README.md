@@ -39,7 +39,8 @@ The first person to sign in creates a company on `/onboarding` and becomes its o
 - **Cache Components is on.** Anything that reads cookies, the session or the current time must render inside a `<Suspense>` boundary; the `(app)` route group's `loading.tsx` provides one per page.
 - **Security:** every table has row-level security. The app reads through RLS and writes only through `SECURITY DEFINER` functions that re-check the caller's permission. The role → permission matrix in `src/lib/auth/permissions.ts` is the source of truth; after changing it run `pnpm --filter web gen:permissions` to regenerate the SQL seed (a test fails if they drift).
 - **Database tests** run the real migrations in PGlite (`apps/web/test/db`), so RLS and the functions are tested without a live database.
-- Sample data lives in `src/lib/mock/` and is replaced module by module as phases land.
+- **Balances are derived**, never stored: `receivable_balances` and `customer_balances` are views over invoices and receipt allocations. Receipts, allocations and follow-up history are append-only; mistakes are corrected by cancelling (with a reason), which keeps the record.
+- **Demo mode** reads sample data from `src/lib/data/demo.ts` through the same functions as the live app (`src/lib/data/collections.ts`).
 
 ## Build phases
 
@@ -47,8 +48,8 @@ The first person to sign in creates a company on `/onboarding` and becomes its o
 |---|---|---|
 | 0 | Foundation: monorepo, design system, app shell, i18n, CI | **Done** |
 | 1 | Platform core: OTP login, tenants, roles, RLS, audit | **Done** (needs a Supabase project to run live) |
-| 2 | Customers and collections | Next |
-| 3 | Tally connector | |
+| 2 | Customers and collections: customer 360, invoices, receipts with allocation, promises, follow-ups, ageing, MSME 43B(h), CSV import/export, live dashboard | **Done** |
+| 3 | Tally connector | Next |
 | 4 | WhatsApp reminders, digest, staff bot → **R0, pilots start** | |
 | 5 | Sales: enquiries, quotations, orders | |
 | 6 | Stock, dispatch, AI capture → **R1** | |

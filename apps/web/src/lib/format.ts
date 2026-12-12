@@ -70,3 +70,25 @@ export function daysBetween(from: Date, to: Date, timeZone: string = DEFAULT_TIM
   };
   return dayNumber(to) - dayNumber(from);
 }
+
+/** "2026-12-16" (a calendar date from the database) → "16-12-2026". No timezone shift. */
+export function formatDay(isoDate: string): string {
+  const [year, month, day] = isoDate.slice(0, 10).split("-");
+  return `${day}-${month}-${year}`;
+}
+
+/** Today's calendar date in the tenant's timezone as "YYYY-MM-DD". */
+export function todayIso(timeZone: string = DEFAULT_TIMEZONE, now: Date = new Date()): string {
+  const [day, month, year] = formatDate(now, timeZone).split("-");
+  return `${year}-${month}-${day}`;
+}
+
+/** Whole days from one calendar date to another ("YYYY-MM-DD"). */
+export function daysBetweenIso(from: string, to: string): number {
+  return (Date.parse(`${to.slice(0, 10)}T00:00:00Z`) - Date.parse(`${from.slice(0, 10)}T00:00:00Z`)) / 86_400_000;
+}
+
+/** Adds days to a calendar date ("YYYY-MM-DD"). */
+export function addDaysIso(isoDate: string, days: number): string {
+  return new Date(Date.parse(`${isoDate.slice(0, 10)}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
+}

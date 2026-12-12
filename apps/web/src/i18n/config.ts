@@ -20,6 +20,16 @@ type Paths<T> = { [K in keyof T]: T[K] extends string ? K : Join<K, Paths<T[K]>>
 export type MessageKey = Paths<Messages>;
 export type Translate = (key: MessageKey, vars?: Record<string, string | number>) => string;
 
+/** The whole dictionary for a locale, for passing a section to client components. */
+export function getDictionary(locale: Locale): Messages {
+  return dictionaries[locale];
+}
+
+/** Fills {name} placeholders. Safe to use in client components. */
+export function fill(template: string, vars: Record<string, string | number>): string {
+  return template.replace(/\{(\w+)\}/g, (match, name: string) => (name in vars ? String(vars[name]) : match));
+}
+
 export function createTranslator(locale: Locale): Translate {
   const messages = dictionaries[locale];
   return (key, vars) => {

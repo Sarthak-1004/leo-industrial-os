@@ -12,7 +12,14 @@ import { getSession, TENANT_COOKIE } from "./session";
 import { hashToken } from "./tokens";
 
 /** Messages are translated on the server so client forms can show them directly. */
-export type FormState = { error?: string; fieldErrors?: Record<string, string>; ok?: boolean; message?: string };
+export type FormState = {
+  error?: string;
+  fieldErrors?: Record<string, string>;
+  ok?: boolean;
+  message?: string;
+  /** What the user submitted, so a form can show it again after a failed attempt (React resets forms). */
+  values?: Record<string, string>;
+};
 
 async function fail(key: MessageKey): Promise<FormState> {
   const { t } = await getTranslator();

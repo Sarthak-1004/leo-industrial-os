@@ -1,7 +1,7 @@
 import { getTranslator } from "@/i18n/server";
 import { can, getSession } from "@/lib/auth/session";
 import { CompanyForm } from "./company-form";
-import { NoAccess } from "./no-access";
+import { NoAccess } from "@/components/ui/no-access";
 
 export const metadata = { title: "Settings" };
 

@@ -33,7 +33,6 @@ function SyncChip({ label }: { label: string }) {
 export async function AppShell({ children }: { children: ReactNode }) {
   const [{ locale, t }, session] = await Promise.all([getTranslator(), getSession()]);
   const { tenant, user } = session;
-  // Tally sync status is sample data until Phase 3 (Tally connector).
   const { tallyLastSyncMinutes } = mockSession;
   const sidebarItems = SIDEBAR_ITEMS.filter((i) => i.href !== "/settings" || can(session, "settings.view")).map(
     (i) => ({ href: i.href, icon: i.icon, label: t(i.labelKey) }),
@@ -91,9 +90,12 @@ export async function AppShell({ children }: { children: ReactNode }) {
             />
           </label>
           <div className="flex items-center gap-sm lg:gap-md">
-            <span className="hidden sm:inline-flex">
-              <SyncChip label={syncLabel} />
-            </span>
+            {/* Sample status until the Tally connector (Phase 3) reports real sync times. */}
+            {session.demo && (
+              <span className="hidden sm:inline-flex">
+                <SyncChip label={syncLabel} />
+              </span>
+            )}
             <span className="hidden lg:inline-flex">
               <LanguageSwitcher current={locale} ariaLabel={t("topbar.language")} />
             </span>

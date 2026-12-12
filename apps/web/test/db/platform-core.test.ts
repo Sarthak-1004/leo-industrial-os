@@ -42,7 +42,7 @@ beforeEach(async () => {
   await createUser(db, OWNER_B, "919879211408");
   await createUser(db, SALES, "919909455219");
   await createUser(db, STRANGER, "919724166302");
-  tenantA = await rpc<string>(OWNER_A, "create_tenant", { p_name: "Ankleshwar ChemWorks", p_gstin: "24AABCA4821K1Z9" });
+  tenantA = await rpc<string>(OWNER_A, "create_tenant", { p_name: "Ankleshwar ChemWorks", p_gstin: "24AABCA4821K1ZX" });
   tenantB = await rpc<string>(OWNER_B, "create_tenant", { p_name: "Vapi Polymers" });
 }, 30_000);
 
