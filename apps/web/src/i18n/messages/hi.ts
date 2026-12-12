@@ -63,6 +63,7 @@ export const hi: Messages = {
   login: {
     tagline: "तेज़ी से वसूली करें। कोई पूछताछ न छूटे।",
     signIn: "मोबाइल नंबर से साइन इन करें",
+    signInEmail: "ईमेल से साइन इन करें",
     mobileLabel: "मोबाइल नंबर",
     emailLabel: "ईमेल पता",
     sendOtp: "OTP भेजें",

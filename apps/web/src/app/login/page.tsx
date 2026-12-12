@@ -12,6 +12,7 @@ async function LoginScreen({ searchParams }: { searchParams: PageProps<"/login">
 
   const labels: LoginLabels = {
     signIn: t("login.signIn"),
+    signInEmail: t("login.signInEmail"),
     mobileLabel: t("login.mobileLabel"),
     emailLabel: t("login.emailLabel"),
     sendOtp: t("login.sendOtp"),

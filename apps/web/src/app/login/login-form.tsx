@@ -7,6 +7,7 @@ import { requestOtp, verifyOtp, type LoginState } from "./actions";
 
 export type LoginLabels = {
   signIn: string;
+  signInEmail: string;
   mobileLabel: string;
   emailLabel: string;
   sendOtp: string;
@@ -79,7 +80,7 @@ function LoginFlow({ next, labels, phoneEnabled, onReset }: Props & { onReset: (
   const error = state.error ? labels.errors[state.error] : undefined;
   return (
     <form action={action} className="flex flex-col gap-md">
-      <h1 className="text-headline-md">{labels.signIn}</h1>
+      <h1 className="text-headline-md">{method === "phone" ? labels.signIn : labels.signInEmail}</h1>
       <input type="hidden" name="method" value={method} />
       {method === "phone" ? (
         <label className="flex flex-col gap-xs">

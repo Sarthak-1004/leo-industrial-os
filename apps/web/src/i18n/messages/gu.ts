@@ -63,6 +63,7 @@ export const gu: Messages = {
   login: {
     tagline: "ઝડપથી વસૂલી કરો. કોઈ પૂછપરછ ચૂકશો નહીં.",
     signIn: "મોબાઇલ નંબરથી સાઇન ઇન કરો",
+    signInEmail: "ઇમેઇલથી સાઇન ઇન કરો",
     mobileLabel: "મોબાઇલ નંબર",
     emailLabel: "ઇમેઇલ સરનામું",
     sendOtp: "OTP મોકલો",

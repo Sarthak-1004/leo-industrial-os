@@ -64,6 +64,7 @@ export const en = {
   login: {
     tagline: "Collect faster. Never miss an enquiry.",
     signIn: "Sign in with mobile number",
+    signInEmail: "Sign in with email",
     mobileLabel: "Mobile number",
     emailLabel: "Email address",
     sendOtp: "Send OTP",
