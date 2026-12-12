@@ -3,11 +3,12 @@
 import { useActionState, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { formatIndianMobile } from "@/lib/validation";
-import { requestOtp, verifyOtp, type LoginState } from "./actions";
+import { requestOtp, signInWithEmail, verifyOtp, type LoginState } from "./actions";
 
 export type LoginLabels = {
   signIn: string;
   signInEmail: string;
+  signInButton: string;
   mobileLabel: string;
   emailLabel: string;
   sendOtp: string;
@@ -21,7 +22,7 @@ export type LoginLabels = {
   errors: Record<NonNullable<LoginState["error"]>, string>;
 };
 
-type Props = { next: string; labels: LoginLabels; phoneEnabled: boolean };
+type Props = { next: string; labels: LoginLabels; phoneEnabled: boolean; method?: "email" | "otp" };
 
 const inputClass =
   "min-h-12 w-full rounded-md border border-border-strong bg-surface px-md text-body-md outline-none focus:border-kesarix-orange";
@@ -134,8 +135,32 @@ function LoginFlow({ next, labels, phoneEnabled, onReset }: Props & { onReset: (
   );
 }
 
+/** TEMPORARY email-only sign-in: email, then Sign in (see lib/auth/email-login.ts). */
+function EmailOnlyForm({ next, labels }: Pick<Props, "next" | "labels">) {
+  const [state, action, pending] = useActionState(signInWithEmail, { step: "request", method: "email" });
+  const error = state.error ? labels.errors[state.error] : undefined;
+  return (
+    <form action={action} className="flex flex-col gap-md">
+      <h1 className="text-headline-md">{labels.signInEmail}</h1>
+      <input type="hidden" name="next" value={next} />
+      <label className="flex flex-col gap-xs">
+        <span className="text-label-md text-text-muted">{labels.emailLabel}</span>
+        <input name="email" type="email" autoComplete="email" required autoFocus aria-invalid={Boolean(error)} aria-describedby="login-error" className={inputClass} />
+      </label>
+      <ErrorText id="login-error" message={error} />
+      <Button type="submit" variant="primary" className="min-h-12" disabled={pending}>
+        {labels.signInButton}
+      </Button>
+    </form>
+  );
+}
+
 /** Two-step OTP sign-in. "Change number" remounts the flow to start clean. */
 export function LoginForm(props: Props) {
+  return props.method === "email" ? <EmailOnlyForm next={props.next} labels={props.labels} /> : <OtpLoginForm {...props} />;
+}
+
+function OtpLoginForm(props: Props) {
   const [attempt, setAttempt] = useState(0);
   return <LoginFlow key={attempt} {...props} onReset={() => setAttempt((n) => n + 1)} />;
 }

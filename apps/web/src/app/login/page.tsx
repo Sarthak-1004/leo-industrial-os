@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { LanguageSwitcher } from "@/components/shell/language-switcher";
 import { getTranslator } from "@/i18n/server";
+import { loginMethod } from "@/lib/auth/email-login";
 import { getAuthProviders } from "@/lib/auth/providers";
 import { LoginForm, type LoginLabels } from "./login-form";
 
@@ -13,6 +14,7 @@ async function LoginScreen({ searchParams }: { searchParams: PageProps<"/login">
   const labels: LoginLabels = {
     signIn: t("login.signIn"),
     signInEmail: t("login.signInEmail"),
+    signInButton: t("login.signInButton"),
     mobileLabel: t("login.mobileLabel"),
     emailLabel: t("login.emailLabel"),
     sendOtp: t("login.sendOtp"),
@@ -31,6 +33,8 @@ async function LoginScreen({ searchParams }: { searchParams: PageProps<"/login">
       verifyFailed: t("login.errors.verifyFailed"),
       demoMode: t("login.errors.demoMode"),
       phoneUnavailable: t("login.errors.phoneUnavailable"),
+      existingAccount: t("login.errors.existingAccount"),
+      notConfigured: t("login.errors.notConfigured"),
     },
   };
 
@@ -60,7 +64,7 @@ async function LoginScreen({ searchParams }: { searchParams: PageProps<"/login">
           {params.link === "expired" && (
             <p role="alert" className="rounded-md bg-warning-tint px-md py-sm text-label-md text-warning-text">{t("login.linkExpired")}</p>
           )}
-          <LoginForm next={next} labels={labels} phoneEnabled={providers.phone} />
+          <LoginForm next={next} labels={labels} phoneEnabled={providers.phone} method={loginMethod()} />
         </div>
       </section>
     </div>

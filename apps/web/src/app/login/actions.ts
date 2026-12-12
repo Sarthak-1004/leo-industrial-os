@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { derivedPassword } from "@/lib/auth/email-login";
 import { appOrigin } from "@/lib/origin";
 import { isDemoMode } from "@/lib/supabase/env";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -12,7 +13,7 @@ export type LoginState = {
   /** Normalised phone digits (919876543210) or email address. */
   target?: string;
   /** i18n key under `login.errors`. */
-  error?: "invalidMobile" | "invalidEmail" | "invalidOtp" | "sendFailed" | "verifyFailed" | "demoMode" | "phoneUnavailable";
+  error?: "invalidMobile" | "invalidEmail" | "invalidOtp" | "sendFailed" | "verifyFailed" | "demoMode" | "phoneUnavailable" | "existingAccount" | "notConfigured";
 };
 
 /** Logs why Supabase Auth refused, without the phone number or email address. */
@@ -52,6 +53,31 @@ export async function requestOtp(_prev: LoginState, formData: FormData): Promise
     return { step: "request", method, error: "sendFailed" };
   }
   return { step: "verify", method, target: parsed.data };
+}
+
+/**
+ * TEMPORARY email-only sign-in: email in, signed in (see lib/auth/email-login.ts for the risk).
+ * Signs in, or creates the account on first use (needs "Confirm email" off in Supabase).
+ */
+export async function signInWithEmail(_prev: LoginState, formData: FormData): Promise<LoginState> {
+  if (isDemoMode()) return { step: "request", method: "email", error: "demoMode" };
+  const parsed = emailSchema.safeParse(formData.get("email") ?? "");
+  if (!parsed.success) return { step: "request", method: "email", error: "invalidEmail" };
+  const password = derivedPassword(parsed.data);
+  if (!password) return { step: "request", method: "email", error: "notConfigured" };
+
+  const supabase = await createSupabaseServerClient();
+  const signIn = await supabase.auth.signInWithPassword({ email: parsed.data, password });
+  if (signIn.error) {
+    const signUp = await supabase.auth.signUp({ email: parsed.data, password });
+    if (signUp.error || !signUp.data.session) {
+      const error = signUp.error ?? { message: "no session after sign-up (is Confirm email on?)", code: "no_session" };
+      logAuthError("email-only", "email", error);
+      const exists = signUp.error?.code === "user_already_exists" || /already registered/i.test(signUp.error?.message ?? "");
+      return { step: "request", method: "email", error: exists ? "existingAccount" : "sendFailed" };
+    }
+  }
+  redirect(safeNext(formData.get("next")));
 }
 
 export async function verifyOtp(prev: LoginState, formData: FormData): Promise<LoginState> {

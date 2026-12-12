@@ -1,0 +1,29 @@
+{
+  "$schema": "https://supabase.com/schemas/config/v1.json",
+  // Auth settings for the hosted Leo project only. `config push` changes just what is declared here.
+  // The SMTP password is read from the RESEND_API_KEY variable in your own terminal; it is never stored.
+  "project_id": "leo-auth-settings",
+  "auth": {
+    "site_url": "https://leo-industrial-os.vercel.app",
+    "additional_redirect_urls": ["https://leo-industrial-os.vercel.app/**", "http://localhost:3000/**"],
+    "rate_limit": { "email_sent": 30 },
+    "email": {
+      "otp_length": 6,
+      "smtp": {
+        "enabled": true,
+        "host": "smtp.resend.com",
+        "port": 465,
+        "user": "resend",
+        "pass": "env(RESEND_API_KEY)",
+        // Change to an address on your verified domain (e.g. no-reply@mail.kesarix.com).
+        // onboarding@resend.dev only delivers to the email you signed up to Resend with.
+        "admin_email": "onboarding@resend.dev",
+        "sender_name": "Leo Industrial OS"
+      },
+      "template": {
+        "magic_link": { "subject": "Your Leo sign-in code", "content_path": "./supabase/templates/otp.html" },
+        "confirmation": { "subject": "Your Leo sign-in code", "content_path": "./supabase/templates/otp.html" }
+      }
+    }
+  }
+}
