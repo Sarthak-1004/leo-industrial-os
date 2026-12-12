@@ -11,8 +11,13 @@ export type LoginState = {
   /** Normalised phone digits (919876543210) or email address. */
   target?: string;
   /** i18n key under `login.errors`. */
-  error?: "invalidMobile" | "invalidEmail" | "invalidOtp" | "sendFailed" | "verifyFailed" | "demoMode";
+  error?: "invalidMobile" | "invalidEmail" | "invalidOtp" | "sendFailed" | "verifyFailed" | "demoMode" | "phoneUnavailable";
 };
+
+/** Logs why Supabase Auth refused, without the phone number or email address. */
+function logAuthError(step: string, method: string, error: { status?: number; code?: string; message: string }) {
+  console.error(`auth ${step} (${method}) failed: ${error.status ?? ""} ${error.code ?? ""} ${error.message}`.slice(0, 300));
+}
 
 /** Only allow same-site relative redirects after sign-in. */
 function safeNext(value: FormDataEntryValue | null): string {
@@ -29,14 +34,20 @@ export async function requestOtp(_prev: LoginState, formData: FormData): Promise
     const parsed = mobileSchema.safeParse(formData.get("phone") ?? "");
     if (!parsed.success) return { step: "request", method, error: "invalidMobile" };
     const { error } = await supabase.auth.signInWithOtp({ phone: `+${parsed.data}` });
-    if (error) return { step: "request", method, error: "sendFailed" };
+    if (error) {
+      logAuthError("send", method, error);
+      return { step: "request", method, error: error.code === "phone_provider_disabled" ? "phoneUnavailable" : "sendFailed" };
+    }
     return { step: "verify", method, target: parsed.data };
   }
 
   const parsed = emailSchema.safeParse(formData.get("email") ?? "");
   if (!parsed.success) return { step: "request", method, error: "invalidEmail" };
   const { error } = await supabase.auth.signInWithOtp({ email: parsed.data, options: { shouldCreateUser: true } });
-  if (error) return { step: "request", method, error: "sendFailed" };
+  if (error) {
+    logAuthError("send", method, error);
+    return { step: "request", method, error: "sendFailed" };
+  }
   return { step: "verify", method, target: parsed.data };
 }
 
@@ -50,7 +61,10 @@ export async function verifyOtp(prev: LoginState, formData: FormData): Promise<L
     prev.method === "phone"
       ? await supabase.auth.verifyOtp({ phone: `+${prev.target}`, token: code.data, type: "sms" })
       : await supabase.auth.verifyOtp({ email: prev.target, token: code.data, type: "email" });
-  if (error) return { ...prev, error: "verifyFailed" };
+  if (error) {
+    logAuthError("verify", prev.method ?? "email", error);
+    return { ...prev, error: "verifyFailed" };
+  }
 
   redirect(safeNext(formData.get("next")));
 }

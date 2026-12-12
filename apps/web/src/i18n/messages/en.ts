@@ -78,6 +78,7 @@ export const en = {
       invalidEmail: "Enter a valid email address.",
       invalidOtp: "Enter the 6-digit code.",
       sendFailed: "We could not send the code. Wait a minute and try again.",
+      phoneUnavailable: "Sign-in with mobile number is not available yet. Use your email instead.",
       verifyFailed: "That code is wrong or has expired. Try again or request a new code.",
       demoMode: "Demo mode: connect Supabase to enable sign-in.",
     },

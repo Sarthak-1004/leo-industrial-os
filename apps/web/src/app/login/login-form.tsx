@@ -19,7 +19,7 @@ export type LoginLabels = {
   errors: Record<NonNullable<LoginState["error"]>, string>;
 };
 
-type Props = { next: string; labels: LoginLabels };
+type Props = { next: string; labels: LoginLabels; phoneEnabled: boolean };
 
 const inputClass =
   "min-h-12 w-full rounded-md border border-border-strong bg-surface px-md text-body-md outline-none focus:border-kesarix-orange";
@@ -32,7 +32,7 @@ function ErrorText({ id, message }: { id: string; message?: string }) {
   ) : null;
 }
 
-function VerifyStep({ start, next, labels, onBack }: Props & { start: LoginState; onBack: () => void }) {
+function VerifyStep({ start, next, labels, onBack }: Omit<Props, "phoneEnabled"> & { start: LoginState; onBack: () => void }) {
   const [state, action, pending] = useActionState(verifyOtp, start);
   const target = start.method === "phone" && start.target ? formatIndianMobile(start.target) : start.target;
   const error = state.error ? labels.errors[state.error] : undefined;
@@ -67,9 +67,10 @@ function VerifyStep({ start, next, labels, onBack }: Props & { start: LoginState
   );
 }
 
-function LoginFlow({ next, labels, onReset }: Props & { onReset: () => void }) {
-  const [method, setMethod] = useState<"phone" | "email">("phone");
-  const [state, action, pending] = useActionState(requestOtp, { step: "request", method: "phone" });
+function LoginFlow({ next, labels, phoneEnabled, onReset }: Props & { onReset: () => void }) {
+  // Open on email while the Supabase project has no SMS provider for phone sign-in.
+  const [method, setMethod] = useState<"phone" | "email">(phoneEnabled ? "phone" : "email");
+  const [state, action, pending] = useActionState(requestOtp, { step: "request", method: phoneEnabled ? "phone" : "email" });
 
   if (state.step === "verify") {
     return <VerifyStep start={state} next={next} labels={labels} onBack={onReset} />;
@@ -116,13 +117,15 @@ function LoginFlow({ next, labels, onReset }: Props & { onReset: () => void }) {
       <Button type="submit" variant="primary" className="min-h-12" disabled={pending}>
         {labels.sendOtp}
       </Button>
-      <button
-        type="button"
-        onClick={() => setMethod(method === "phone" ? "email" : "phone")}
-        className="self-start text-label-md text-info hover:underline"
-      >
-        {method === "phone" ? labels.useEmail : labels.useMobile}
-      </button>
+      {(phoneEnabled || method === "phone") && (
+        <button
+          type="button"
+          onClick={() => setMethod(method === "phone" ? "email" : "phone")}
+          className="self-start text-label-md text-info hover:underline"
+        >
+          {method === "phone" ? labels.useEmail : labels.useMobile}
+        </button>
+      )}
     </form>
   );
 }

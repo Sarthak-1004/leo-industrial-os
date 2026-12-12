@@ -1,12 +1,13 @@
 import { Suspense } from "react";
 import { LanguageSwitcher } from "@/components/shell/language-switcher";
 import { getTranslator } from "@/i18n/server";
+import { getAuthProviders } from "@/lib/auth/providers";
 import { LoginForm, type LoginLabels } from "./login-form";
 
 export const metadata = { title: "Sign in" };
 
 async function LoginScreen({ searchParams }: { searchParams: PageProps<"/login">["searchParams"] }) {
-  const [{ locale, t }, params] = await Promise.all([getTranslator(), searchParams]);
+  const [{ locale, t }, params, providers] = await Promise.all([getTranslator(), searchParams, getAuthProviders()]);
   const next = typeof params.next === "string" ? params.next : "/";
 
   const labels: LoginLabels = {
@@ -27,6 +28,7 @@ async function LoginScreen({ searchParams }: { searchParams: PageProps<"/login">
       sendFailed: t("login.errors.sendFailed"),
       verifyFailed: t("login.errors.verifyFailed"),
       demoMode: t("login.errors.demoMode"),
+      phoneUnavailable: t("login.errors.phoneUnavailable"),
     },
   };
 
@@ -53,7 +55,7 @@ async function LoginScreen({ searchParams }: { searchParams: PageProps<"/login">
             <p className="text-headline-lg">Leo</p>
             <p className="text-body-md text-text-muted">{t("login.tagline")}</p>
           </div>
-          <LoginForm next={next} labels={labels} />
+          <LoginForm next={next} labels={labels} phoneEnabled={providers.phone} />
         </div>
       </section>
     </div>
