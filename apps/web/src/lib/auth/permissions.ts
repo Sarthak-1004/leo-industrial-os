@@ -49,6 +49,7 @@ export const PERMISSIONS = [
   "inventory.move",
   "purchasing.view",
   "purchasing.create",
+  "purchasing.approve",
   "reports.view",
   "reports.export",
 ] as const;

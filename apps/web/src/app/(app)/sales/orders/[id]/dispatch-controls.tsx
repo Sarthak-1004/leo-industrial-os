@@ -11,11 +11,13 @@ import { type LinkState, recordDispatch, reverseDispatch, shareOrderLink } from 
 type Line = { id: string; description: string; qty: number; dispatched: number; unit: string };
 
 /** ORD-06/07: dispatch now; pending quantities are prefilled and editable. */
-export function DispatchForm({ orderId, lines, today, canOverride, labels }: {
+export function DispatchForm({ orderId, lines, today, canOverride, godowns, godownLabel, labels }: {
   orderId: string;
   lines: Line[];
   today: string;
   canOverride: boolean;
+  godowns: { id: string; name: string }[];
+  godownLabel: string;
   labels: Messages["dispatch"];
 }) {
   const [state, action, pending] = useActionState(recordDispatch, {} as FormState);
@@ -47,6 +49,13 @@ export function DispatchForm({ orderId, lines, today, canOverride, labels }: {
         <Field label={labels.vehicle} name="vehicle" maxLength={20} placeholder="GJ-16-AV-7742" />
         <Field label={labels.eway} name="eway" inputMode="numeric" maxLength={14} />
         <Field label={labels.invoiceRef} name="invoiceRef" maxLength={60} />
+        {godowns.length > 1 && (
+          <Field label={godownLabel} name="locationId" className="col-span-2">
+            <select name="locationId" className={inputClass}>
+              {godowns.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
+            </select>
+          </Field>
+        )}
       </div>
       {over && (canOverride ? <Field label={labels.override} name="override" required maxLength={500} /> : <p className="text-label-md text-warning-text">{labels.overrideHint}</p>)}
       <p className="text-label-md text-text-muted">{labels.notify}</p>

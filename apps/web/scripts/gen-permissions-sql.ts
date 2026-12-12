@@ -6,9 +6,9 @@ import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { ROLE_PERMISSIONS, ROLES } from "../src/lib/auth/permissions.ts";
 
-const target = fileURLToPath(
-  new URL("../../../supabase/migrations/20261212000002_role_permissions_seed.sql", import.meta.url),
-);
+// Pass a new migration file name when the matrix changes after release (applied migrations are never edited).
+const file = process.argv[2] ?? "20261212000002_role_permissions_seed.sql";
+const target = fileURLToPath(new URL(`../../../supabase/migrations/${file}`, import.meta.url));
 
 const rows = ROLES.flatMap((role) => ROLE_PERMISSIONS[role].map((p) => `  ('${role}', '${p}')`));
 

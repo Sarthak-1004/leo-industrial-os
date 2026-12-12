@@ -12,6 +12,7 @@ import { getTranslator } from "@/i18n/server";
 import { can, getSession } from "@/lib/auth/session";
 import { listMembers } from "@/lib/data/collections";
 import { listDispatches } from "@/lib/data/inventory";
+import { listLocations } from "@/lib/data/operate";
 import { getOrder, listCustomerOptions, listItems, type OrderStatus } from "@/lib/data/sales";
 import { formatDate, formatDay, formatINR, formatNumber, todayIso } from "@/lib/format";
 import { totalsLabels } from "../../quotations/totals-labels";
@@ -33,7 +34,7 @@ export default function OrderPage(props: PageProps<"/sales/orders/[id]">) {
 async function Content({ params }: PageProps<"/sales/orders/[id]">) {
   const [{ t, m }, session, { id }] = await Promise.all([getTranslator(), getSession(), params]);
   if (!can(session, "orders.view")) return <NoAccess message={t("common.noAccess")} />;
-  const [o, members, dispatches] = await Promise.all([getOrder(session, id), listMembers(session), listDispatches(session, id)]);
+  const [o, members, dispatches, godowns] = await Promise.all([getOrder(session, id), listMembers(session), listDispatches(session, id), listLocations(session)]);
   if (!o) notFound();
   const name = new Map(members.map((x) => [x.userId, x.name]));
   const stepIndex = STEPS.indexOf(o.status);
@@ -128,6 +129,8 @@ async function Content({ params }: PageProps<"/sales/orders/[id]">) {
                 lines={o.lines.map((l) => ({ id: l.id, description: l.description, qty: l.qty, dispatched: l.dispatchedQty ?? 0, unit: l.unit }))}
                 today={todayIso(session.tenant.timezone)}
                 canOverride={can(session, "orders.create")}
+                godowns={godowns}
+                godownLabel={m.batches.godown}
                 labels={m.dispatch}
               />
             </Card>

@@ -4,7 +4,7 @@ import { getSupabaseEnv } from "@/lib/supabase/env";
 
 /** Routes reachable without a session. */
 // Machine endpoints authenticate with their own keys/signatures; /s/<token> is a public statement link.
-const PUBLIC_PATHS = ["/login", "/invite", "/s", "/q", "/o", "/api/connector", "/api/jobs", "/api/whatsapp"];
+const PUBLIC_PATHS = ["/login", "/invite", "/s", "/q", "/o", "/po", "/api/connector", "/api/jobs", "/api/whatsapp"];
 
 /**
  * Refreshes the Supabase session cookie on every request and sends signed-out

@@ -28,6 +28,7 @@ async function Content({ searchParams }: PageProps<"/inventory">) {
   const q = typeof params.q === "string" ? params.q.toLowerCase() : "";
   const rows = all.filter((r) => (view === "low" ? r.isLow : true) && (!q || [r.name, r.sku, r.category].some((v) => v?.toLowerCase().includes(q))));
   const th = "px-md py-sm text-label-md text-text-muted";
+  const showJw = all.some((r) => r.atJobWorkers > 0);
   return (
     <>
       <div className="flex flex-col gap-md lg:flex-row lg:items-center lg:justify-between">
@@ -35,12 +36,18 @@ async function Content({ searchParams }: PageProps<"/inventory">) {
           <h1 className="text-headline-lg">{t("inventory.title")}</h1>
           <p className="text-body-sm text-text-muted">{t("inventory.subtitle")}</p>
         </div>
+        <div className="flex flex-wrap gap-sm">
+        <Link href="/inventory/godowns" className="inline-flex items-center gap-xs rounded-md border border-border bg-surface px-md py-sm text-label-lg hover:bg-surface-subtle">
+          <Icon name="warehouse" className="text-[18px]" />
+          {t("godowns.title")}
+        </Link>
         {can(session, "reports.export") && (
           <Link href="/inventory/export" prefetch={false} className="inline-flex items-center gap-xs rounded-md border border-border bg-surface px-md py-sm text-label-lg hover:bg-surface-subtle">
             <Icon name="download" className="text-[18px]" />
             {t("inventory.export")}
           </Link>
         )}
+        </div>
       </div>
       <div className="flex flex-wrap items-center gap-sm">
         {(["all", "low"] as const).map((v) => (
@@ -62,6 +69,7 @@ async function Content({ searchParams }: PageProps<"/inventory">) {
                 <th className={th}>{t("inventory.cols.item")}</th>
                 <th className={th}>{t("inventory.cols.category")}</th>
                 <th className={`${th} text-right`}>{t("inventory.cols.onHand")}</th>
+                {showJw && <th className={`${th} text-right`}>{t("godowns.atJobWorkers")}</th>}
                 <th className={`${th} text-right`}>{t("inventory.cols.onOrder")}</th>
                 <th className={`${th} text-right`}>{t("inventory.cols.min")}</th>
                 <th className={th}>{t("inventory.cols.last")}</th>
@@ -78,6 +86,7 @@ async function Content({ searchParams }: PageProps<"/inventory">) {
                   <td className={`px-md py-sm text-right tabular-nums ${r.onHand < 0 ? "text-danger-text" : ""}`}>
                     {formatNumber(r.onHand)} {r.unit} {r.isLow && <Badge tone="danger" className="ml-xs">{t("inventory.low")}</Badge>}
                   </td>
+                  {showJw && <td className="px-md py-sm text-right tabular-nums text-text-muted">{r.atJobWorkers ? `${formatNumber(r.atJobWorkers)} ${r.unit}` : "—"}</td>}
                   <td className="px-md py-sm text-right tabular-nums text-text-muted">{r.onOrder ? `${formatNumber(r.onOrder)} ${r.unit}` : "—"}</td>
                   <td className="px-md py-sm text-right tabular-nums text-text-muted">{r.minStock !== null ? formatNumber(r.minStock) : "—"}</td>
                   <td className="px-md py-sm text-text-muted">{r.lastMovementAt ? formatDate(new Date(r.lastMovementAt), session.tenant.timezone) : "—"}</td>
