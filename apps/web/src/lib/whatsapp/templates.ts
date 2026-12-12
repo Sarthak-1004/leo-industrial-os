@@ -1,0 +1,110 @@
+import { formatDay, formatINR, formatINRCompact } from "@/lib/format";
+
+/**
+ * WhatsApp message templates (WA-05). Business-initiated messages must use templates that Meta
+ * has approved, so the text here is exactly what gets submitted for approval, per language.
+ * {{1}}, {{2}}… are filled from `params` in order. Parameters may not contain new lines.
+ *
+ * Meta template name = `leo_<key>`, category UTILITY, languages en / gu / hi.
+ * Gujarati and Hindi wording: review with native speakers before submitting (PRD LANG-02).
+ * The MSME wording must be approved by a CA before it is enabled (PRD D-06, COL-10).
+ */
+
+export type Lang = "en" | "gu" | "hi";
+export type TemplateKey =
+  | "payment_reminder_polite"
+  | "payment_reminder_firm"
+  | "payment_reminder_msme"
+  | "owner_digest"
+  | "accounts_digest";
+
+type Template = { params: string[]; body: Record<Lang, string> };
+
+export const TEMPLATES: Record<TemplateKey, Template> = {
+  payment_reminder_polite: {
+    params: ["customer", "company", "amount", "invoice_count", "oldest_due", "link"],
+    body: {
+      en: "Namaste {{1}}, this is a gentle reminder from {{2}}. {{3}} is outstanding on {{4}} invoice(s), the oldest due on {{5}}. View the statement and pay by UPI: {{6}} If already paid, please ignore this message. Reply STOP to stop reminders.",
+      gu: "નમસ્તે {{1}}, {{2}} તરફથી નમ્ર યાદી. {{4}} બિલ પર {{3}} બાકી છે, સૌથી જૂની મુદત {{5}} હતી. સ્ટેટમેન્ટ જુઓ અને UPI થી ચૂકવો: {{6}} જો ચૂકવણી થઈ ગઈ હોય તો આ સંદેશ અવગણો. રિમાઇન્ડર બંધ કરવા STOP લખો.",
+      hi: "नमस्ते {{1}}, {{2}} की ओर से विनम्र स्मरण. {{4}} बिल पर {{3}} बकाया है, सबसे पुरानी देय तिथि {{5}} थी. स्टेटमेंट देखें और UPI से भुगतान करें: {{6}} यदि भुगतान हो चुका है तो कृपया इस संदेश को अनदेखा करें. रिमाइंडर बंद करने के लिए STOP लिखें.",
+    },
+  },
+  payment_reminder_firm: {
+    params: ["customer", "amount", "company", "invoice_count", "oldest_days", "link"],
+    body: {
+      en: "Dear {{1}}, {{2}} payable to {{3}} is overdue on {{4}} invoice(s), the oldest by {{5}} days. Please arrange payment today. Statement and UPI payment: {{6}} Reply STOP to stop reminders.",
+      gu: "પ્રિય {{1}}, {{3}} ને ચૂકવવાના {{2}} ની મુદત {{4}} બિલ પર વીતી ગઈ છે, સૌથી જૂના બિલને {{5}} દિવસ થયા. કૃપા કરી આજે ચૂકવણી કરો. સ્ટેટમેન્ટ અને UPI ચૂકવણી: {{6}} રિમાઇન્ડર બંધ કરવા STOP લખો.",
+      hi: "प्रिय {{1}}, {{3}} को देय {{2}} का भुगतान {{4}} बिल पर अतिदेय है, सबसे पुराना {{5}} दिन से. कृपया आज भुगतान की व्यवस्था करें. स्टेटमेंट और UPI भुगतान: {{6}} रिमाइंडर बंद करने के लिए STOP लिखें.",
+    },
+  },
+  payment_reminder_msme: {
+    params: ["customer", "company", "amount", "msme_deadline", "link"],
+    body: {
+      en: "Dear {{1}}, {{2}} is a registered MSME supplier. Under the MSMED Act, payment of {{3}} is due by {{4}}; payments made later may not be deductible under Section 43B(h) of the Income-tax Act. Statement and UPI payment: {{5}} Reply STOP to stop reminders.",
+      gu: "પ્રિય {{1}}, {{2}} નોંધાયેલ MSME સપ્લાયર છે. MSMED કાયદા મુજબ {{3}} ની ચૂકવણી {{4}} સુધીમાં કરવાની છે; પછી થયેલી ચૂકવણી આવકવેરા કાયદાની કલમ 43B(h) હેઠળ કપાતપાત્ર ન પણ રહે. સ્ટેટમેન્ટ અને UPI ચૂકવણી: {{5}} રિમાઇન્ડર બંધ કરવા STOP લખો.",
+      hi: "प्रिय {{1}}, {{2}} पंजीकृत MSME आपूर्तिकर्ता है. MSMED अधिनियम के अनुसार {{3}} का भुगतान {{4}} तक देय है; बाद में किया गया भुगतान आयकर अधिनियम की धारा 43B(h) के तहत कटौती योग्य नहीं भी हो सकता. स्टेटमेंट और UPI भुगतान: {{5}} रिमाइंडर बंद करने के लिए STOP लिखें.",
+    },
+  },
+  owner_digest: {
+    params: ["company", "date", "collected", "outstanding", "overdue", "overdue_accounts", "promises", "top", "msme", "app_link"],
+    body: {
+      en: "Good morning. Leo summary for {{1}}, {{2}}. Collected yesterday: {{3}}. Outstanding: {{4}}. Overdue: {{5}} across {{6}} accounts. Promises due today: {{7}}. Top overdue: {{8}}. 43B(h) at risk: {{9}}. Details: {{10}}",
+      gu: "સુપ્રભાત. {{1}} માટે Leo સારાંશ, {{2}}. ગઈકાલે વસૂલ: {{3}}. કુલ બાકી: {{4}}. મુદત વીતેલ: {{5}}, {{6}} ખાતામાં. આજે ચૂકવણીના વચનો: {{7}}. સૌથી વધુ બાકી: {{8}}. 43B(h) જોખમ: {{9}}. વિગત: {{10}}",
+      hi: "सुप्रभात. {{1}} के लिए Leo सारांश, {{2}}. कल वसूली: {{3}}. कुल बकाया: {{4}}. अतिदेय: {{5}}, {{6}} खातों में. आज के भुगतान वादे: {{7}}. सबसे अधिक बकाया: {{8}}. 43B(h) जोखिम: {{9}}. विवरण: {{10}}",
+    },
+  },
+  accounts_digest: {
+    params: ["company", "date", "overdue", "overdue_accounts", "promises", "top", "app_link"],
+    body: {
+      en: "Good morning. To collect today for {{1}}, {{2}}: {{3}} overdue across {{4}} accounts. Promises due today: {{5}}. Call first: {{6}}. Open Leo: {{7}}",
+      gu: "સુપ્રભાત. {{1}} માટે આજની વસૂલાત, {{2}}: {{4}} ખાતામાં {{3}} મુદત વીતેલ. આજે ચૂકવણીના વચનો: {{5}}. પહેલા ફોન કરો: {{6}}. Leo ખોલો: {{7}}",
+      hi: "सुप्रभात. {{1}} के लिए आज की वसूली, {{2}}: {{4}} खातों में {{3}} अतिदेय. आज के भुगतान वादे: {{5}}. पहले फ़ोन करें: {{6}}. Leo खोलें: {{7}}",
+    },
+  },
+};
+
+export const metaTemplateName = (key: TemplateKey) => `leo_${key}`;
+
+type Invoice = { ref: string; due: string; balance_paise: number; days_overdue: number };
+type Summary = { outstanding_paise: number; overdue_paise: number; overdue_accounts: number; promises_today_paise: number; msme_at_risk_paise: number };
+
+/** Values for every possible parameter, from a message's stored params plus send-time extras. */
+export function paramValues(params: Record<string, unknown>, extras: { link?: string; appUrl?: string }): Record<string, string> {
+  const invoices = (params.invoices as Invoice[] | undefined) ?? [];
+  const summary = params.summary as Summary | undefined;
+  const top = (params.top as { name: string; overdue_paise: number; days: number }[] | undefined) ?? [];
+  const clean = (s: string) => s.replace(/[\r\n\t]+/g, " ").replace(/ {5,}/g, "    ").trim();
+  const values: Record<string, string> = {
+    customer: String(params.customer_name ?? ""),
+    company: String(params.company ?? ""),
+    amount: formatINR(Number(params.total_paise ?? 0)),
+    invoice_count: String(params.invoice_count ?? invoices.length),
+    oldest_due: invoices[0] ? formatDay(invoices[0].due) : "—",
+    oldest_days: String(params.oldest_days ?? 0),
+    msme_deadline: params.msme_deadline ? formatDay(String(params.msme_deadline)) : "—",
+    link: extras.link ?? "",
+    date: params.date ? formatDay(String(params.date)) : "",
+    collected: formatINRCompact(Number(params.collected_yesterday_paise ?? 0)),
+    outstanding: formatINRCompact(summary?.outstanding_paise ?? 0),
+    overdue: formatINRCompact(summary?.overdue_paise ?? 0),
+    overdue_accounts: String(summary?.overdue_accounts ?? 0),
+    promises: formatINRCompact(summary?.promises_today_paise ?? 0),
+    msme: formatINRCompact(summary?.msme_at_risk_paise ?? 0),
+    top: top.length ? top.map((c) => `${c.name} ${formatINRCompact(c.overdue_paise)} (${c.days}d)`).join("; ") : "—",
+    app_link: extras.appUrl ?? "",
+  };
+  return Object.fromEntries(Object.entries(values).map(([k, v]) => [k, clean(v) || "—"]));
+}
+
+/** Ordered parameters for the provider, and the full text (for previews, logs and the dev provider). */
+export function renderTemplate(key: TemplateKey, lang: Lang, params: Record<string, unknown>, extras: { link?: string; appUrl?: string } = {}) {
+  const template = TEMPLATES[key];
+  const values = paramValues(params, extras);
+  const ordered = template.params.map((p) => values[p]);
+  const text = template.body[lang].replace(/\{\{(\d+)\}\}/g, (_, n: string) => ordered[Number(n) - 1] ?? "");
+  return { name: metaTemplateName(key), params: ordered, text };
+}
+
+export function isTemplateKey(value: unknown): value is TemplateKey {
+  return typeof value === "string" && value in TEMPLATES;
+}

@@ -14,10 +14,12 @@ import { TabLinks } from "@/components/ui/tab-links";
 import { getTranslator } from "@/i18n/server";
 import { can, getSession } from "@/lib/auth/session";
 import { getCustomer360, listMembers } from "@/lib/data/collections";
+import { getCustomerMessages } from "@/lib/data/messaging";
 import { formatDate, formatDay, formatINR, formatINRCompact, todayIso } from "@/lib/format";
 import { formatIndianMobile } from "@/lib/validation";
 import { cancelInvoice, cancelReceipt } from "../actions";
 import { CancelPromiseButton, CancelWithReason, ContactEditor, FollowUpPanel, RemoveContactButton } from "./customer-controls";
+import { CancelMessageButton, PauseReminders, ShareStatement } from "./messaging-controls";
 
 export const metadata = { title: "Customer" };
 
@@ -37,7 +39,11 @@ const displayPhone = (phone: string) => (phone.length === 12 && phone.startsWith
 async function CustomerPageContent({ params, searchParams }: PageProps<"/customers/[id]">) {
   const [{ t, m }, session, { id }, query] = await Promise.all([getTranslator(), getSession(), params, searchParams]);
   if (!can(session, "customers.view")) return <NoAccess message={t("common.noAccess")} />;
-  const [data, members] = await Promise.all([getCustomer360(session, id), listMembers(session)]);
+  const [data, members, messages] = await Promise.all([
+    getCustomer360(session, id),
+    listMembers(session),
+    can(session, "receivables.view") ? getCustomerMessages(session, id) : Promise.resolve([]),
+  ]);
   if (!data) notFound();
 
   const { customer, balance, contacts, invoices, receipts, promises, activities } = data;
@@ -67,6 +73,7 @@ async function CustomerPageContent({ params, searchParams }: PageProps<"/custome
             <h1 className="text-headline-lg">{customer.city ? `${customer.name}, ${customer.city}` : customer.name}</h1>
             {data.msmeEnabled && <Badge tone="brand">{t("customer360.msmeBadge")}</Badge>}
             {customer.archived && <Badge>{t("customers.archived")}</Badge>}
+            {data.remindersPaused && <Badge tone="warning">{t("reminders.pausedBadge")}</Badge>}
           </div>
           <p className="flex flex-wrap items-center gap-x-sm gap-y-xs text-body-sm text-text-muted">
             {customer.gstin && <span className="font-mono text-mono-sm">GSTIN: {customer.gstin}</span>}
@@ -98,6 +105,16 @@ async function CustomerPageContent({ params, searchParams }: PageProps<"/custome
           )}
           {canEditMoney && (
             <ButtonLink href={`/customers/${customer.id}/invoices/new`} icon="note_add">{t("customer360.addInvoice")}</ButtonLink>
+          )}
+          {money && (
+            <ShareStatement
+              customerId={customer.id}
+              phone={primary?.phone ?? null}
+              labels={{ share: t("reminders.shareStatement"), info: t("reminders.statementLink"), copy: t("reminders.copyLink"), copied: t("reminders.copied"), whatsapp: t("customer360.whatsapp") }}
+            />
+          )}
+          {can(session, "reminders.send") && openInvoices.length > 0 && (
+            <ButtonLink href={`/customers/${customer.id}/remind`} icon="chat">{t("reminders.sendReminder")}</ButtonLink>
           )}
           {can(session, "receipts.create") && (
             <ButtonLink href={`/customers/${customer.id}/payment`} variant="primary" icon="payments">{t("customer360.recordPayment")}</ButtonLink>
@@ -244,6 +261,24 @@ async function CustomerPageContent({ params, searchParams }: PageProps<"/custome
                 meta: formatDay(r.receivedOn),
                 badge: r.status !== "confirmed" ? <Badge tone={r.status === "cancelled" ? "neutral" : "warning"}>{t(`customer360.receipts.status.${r.status}`)}</Badge> : null,
               })),
+              ...messages.map((msg) => ({
+                at: msg.createdAt,
+                icon: msg.direction === "in" ? "mark_chat_read" : "chat",
+                title: t(`messages.kinds.${msg.kind as "reminder"}`),
+                body: msg.direction === "in" ? msg.text : msg.status === "blocked" && msg.blockReason
+                  ? `${t("reminders.blockedTitle")}: ${t(`reminders.blocked.${msg.blockReason as "no_consent"}`)}`
+                  : msg.error,
+                meta: [msg.toPhone && msg.direction === "out" ? t("messages.to", { phone: displayPhone(msg.toPhone) }) : null,
+                       msg.createdBy && memberName.get(msg.createdBy) ? t("customer360.timeline.by", { name: memberName.get(msg.createdBy)! }) : null].filter(Boolean).join(" · "),
+                badge: (
+                  <Badge tone={msg.status === "read" || msg.status === "delivered" ? "success" : msg.status === "failed" || msg.status === "blocked" ? "danger" : msg.status === "received" ? "info" : "neutral"}>
+                    {t(`messages.status.${msg.status}`)}
+                  </Badge>
+                ),
+                action: msg.status === "queued" && can(session, "reminders.send") ? (
+                  <CancelMessageButton customerId={customer.id} messageId={msg.id} label={t("messages.cancel")} />
+                ) : null,
+              })),
               ...invoices.map((i) => ({
                 at: `${i.invoiceDate}T00:00:00.000Z`,
                 icon: "receipt_long",
@@ -357,7 +392,10 @@ async function CustomerPageContent({ params, searchParams }: PageProps<"/custome
             ))}
           </ul>
           {can(session, "customers.edit") && (
-            <ContactEditor customerId={customer.id} labels={contactLabels(m, t("common.optional"), t("common.cancel"))} />
+            <div className="flex flex-wrap items-center gap-sm">
+              <ContactEditor customerId={customer.id} labels={contactLabels(m, t("common.optional"), t("common.cancel"))} />
+              <PauseReminders customerId={customer.id} paused={data.remindersPaused} labels={{ pause: t("reminders.pause"), resume: t("reminders.resume") }} />
+            </div>
           )}
         </section>
       )}

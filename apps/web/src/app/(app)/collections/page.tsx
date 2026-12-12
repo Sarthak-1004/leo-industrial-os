@@ -96,7 +96,8 @@ async function CollectionsPageContent({ searchParams }: PageProps<"/collections"
           today={summary.today}
           msme={msme}
           canAssign={can(session, "receivables.edit")}
-          labels={{ ...m.collections, kinds: m.followUp.kinds, outcomes: m.followUp.outcomes }}
+          canRemind={can(session, "reminders.send")}
+          labels={{ ...m.collections, kinds: m.followUp.kinds, outcomes: m.followUp.outcomes, reminders: m.reminders }}
         />
       )}
     </>

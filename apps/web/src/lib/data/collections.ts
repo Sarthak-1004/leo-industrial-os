@@ -317,6 +317,7 @@ export async function getCustomer360(session: Session, customerId: string): Prom
     activities: ((activities.data ?? []) as Row[]).map(toActivity),
     tallyEnabled: Boolean((tenant.data as Row | null)?.tally_enabled),
     msmeEnabled,
+    remindersPaused: Boolean(customerRow.reminders_paused),
   };
 }
 

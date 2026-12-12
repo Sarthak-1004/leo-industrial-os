@@ -4,6 +4,7 @@ import { Icon } from "@/components/ui/icon";
 import { getTranslator } from "@/i18n/server";
 import { signOut } from "@/app/login/actions";
 import { can, getSession } from "@/lib/auth/session";
+import { getUnreadCount } from "@/lib/data/messaging";
 import { getTallyStatus } from "@/lib/data/tally";
 import { ago, isStale } from "@/lib/relative-time";
 import { LanguageSwitcher } from "./language-switcher";
@@ -34,7 +35,7 @@ function SyncChip({ label, stale }: { label: string; stale: boolean }) {
 export async function AppShell({ children }: { children: ReactNode }) {
   const [{ locale, t }, session] = await Promise.all([getTranslator(), getSession()]);
   const { tenant, user } = session;
-  const tally = await getTallyStatus(session);
+  const [tally, unread] = await Promise.all([getTallyStatus(session), getUnreadCount(session)]);
   const sidebarItems = SIDEBAR_ITEMS.filter((i) => i.href !== "/settings" || can(session, "settings.view")).map(
     (i) => ({ href: i.href, icon: i.icon, label: t(i.labelKey) }),
   );
@@ -103,14 +104,18 @@ export async function AppShell({ children }: { children: ReactNode }) {
             <span className="hidden lg:inline-flex">
               <LanguageSwitcher current={locale} ariaLabel={t("topbar.language")} />
             </span>
-            <button
-              type="button"
-              aria-label={t("topbar.notifications")}
+            <Link
+              href="/notifications"
+              aria-label={t("notifications.bell", { count: unread })}
               className="relative inline-flex h-9 w-9 items-center justify-center rounded-md border border-border bg-surface text-on-surface-subtle hover:bg-surface-subtle"
             >
               <Icon name="notifications" className="text-[18px]" />
-              <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-kesarix-orange" aria-hidden="true" />
-            </button>
+              {unread > 0 && (
+                <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-kesarix-orange px-1 text-[10px] font-semibold text-on-kesarix-orange" aria-hidden="true">
+                  {unread > 9 ? "9+" : unread}
+                </span>
+              )}
+            </Link>
             <span className="hidden items-center gap-sm lg:flex">
               <span className="flex h-7 w-7 items-center justify-center rounded-full bg-navy text-label-sm text-on-navy">
                 {user.initials}

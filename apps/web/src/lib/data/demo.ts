@@ -249,6 +249,7 @@ export function customer360(customerId: string, timeZone: string, msmeEnabled: b
     activities,
     tallyEnabled: false,
     msmeEnabled,
+    remindersPaused: false,
   };
 }
 

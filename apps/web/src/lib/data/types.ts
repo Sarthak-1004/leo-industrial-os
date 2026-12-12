@@ -149,6 +149,7 @@ export type Customer360 = {
   activities: Activity[];
   tallyEnabled: boolean;
   msmeEnabled: boolean;
+  remindersPaused: boolean;
 };
 
 export type PromiseDue = { id: string; customerId: string; customerName: string; amount: number; note: string | null };

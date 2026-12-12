@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useState } from "react";
+import { useActionState, useState, useTransition } from "react";
 import { Badge, overdueTone } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { FormError } from "@/components/ui/field";
@@ -10,20 +10,37 @@ import type { Messages } from "@/i18n/messages/en";
 import type { FormState } from "@/lib/auth/actions";
 import type { CustomerBalance, Member } from "@/lib/data/types";
 import { daysBetweenIso, formatDay, formatINR, formatINRCompact } from "@/lib/format";
+import { queueBulkReminders } from "@/lib/messaging/actions";
 import { assignCollector } from "./actions";
 
-type Labels = Messages["collections"] & { kinds: Messages["followUp"]["kinds"]; outcomes: Messages["followUp"]["outcomes"] };
+type Labels = Messages["collections"] & {
+  kinds: Messages["followUp"]["kinds"];
+  outcomes: Messages["followUp"]["outcomes"];
+  reminders: Pick<Messages["reminders"], "sendSelected" | "bulkConfirm" | "bulkResult">;
+};
 
 /** Collections list with multi-select and bulk collector assignment (COL-13). */
-export function CollectionsTable({ rows, members, today, msme, canAssign, labels }: {
+export function CollectionsTable({ rows, members, today, msme, canAssign, canRemind, labels }: {
   rows: CustomerBalance[];
   members: Member[];
   today: string;
   msme: boolean;
   canAssign: boolean;
+  canRemind: boolean;
   labels: Labels;
 }) {
   const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [bulkMessage, setBulkMessage] = useState<string | null>(null);
+  const [sending, startSending] = useTransition();
+  const sendBulk = () => {
+    if (!window.confirm(fill(labels.reminders.bulkConfirm, { count: selected.size }))) return;
+    startSending(async () => {
+      const result = await queueBulkReminders([...selected]);
+      setBulkMessage(result.error ?? fill(labels.reminders.bulkResult, { queued: result.queued ?? 0, blocked: result.blocked ?? 0 }));
+      if (result.ok) setSelected(new Set());
+    });
+  };
+  const selectable = canAssign || canRemind;
   const [state, action, pending] = useActionState(async (prev: FormState, formData: FormData) => {
     const result = await assignCollector(prev, formData);
     if (result.ok) setSelected(new Set());
@@ -60,7 +77,8 @@ export function CollectionsTable({ rows, members, today, msme, canAssign, labels
 
   return (
     <div className="flex flex-col gap-sm">
-      {canAssign && selected.size > 0 && (
+      {bulkMessage && <p role="status" className="rounded-md bg-info-tint px-md py-sm text-label-md text-info-text">{bulkMessage}</p>}
+      {selectable && selected.size > 0 && (
         <form action={action} className="flex flex-wrap items-center gap-sm rounded-md border border-kesarix-orange bg-kesarix-orange-tint px-md py-sm">
           {[...selected].map((id) => (
             <input key={id} type="hidden" name="customerId" value={id} />
@@ -68,6 +86,12 @@ export function CollectionsTable({ rows, members, today, msme, canAssign, labels
           <span className="text-label-lg text-kesarix-orange-text">
             {fill(labels.selected, { count: selected.size, amount: formatINR(selectedOverdue) })}
           </span>
+          {canRemind && (
+            <Button icon="chat" onClick={sendBulk} disabled={sending}>
+              {fill(labels.reminders.sendSelected, { count: selected.size })}
+            </Button>
+          )}
+          {canAssign && (
           <label className="ml-auto inline-flex items-center gap-sm text-label-md">
             {labels.assignTo}
             <select name="collectorId" className="rounded-md border border-border-strong bg-surface px-sm py-xs text-body-sm">
@@ -77,7 +101,8 @@ export function CollectionsTable({ rows, members, today, msme, canAssign, labels
               ))}
             </select>
           </label>
-          <Button type="submit" variant="primary" disabled={pending}>{labels.apply}</Button>
+          )}
+          {canAssign && <Button type="submit" variant="primary" disabled={pending}>{labels.apply}</Button>}
           <FormError message={state.error} />
         </form>
       )}
@@ -87,7 +112,7 @@ export function CollectionsTable({ rows, members, today, msme, canAssign, labels
         <table className="w-full border-collapse text-left">
           <thead className="border-b border-border bg-surface-subtle">
             <tr className="text-label-md text-text-muted">
-              {canAssign && (
+              {selectable && (
                 <th className="w-10 px-md py-sm">
                   <input
                     type="checkbox"
@@ -110,7 +135,7 @@ export function CollectionsTable({ rows, members, today, msme, canAssign, labels
           <tbody className="divide-y divide-border">
             {rows.map((r) => (
               <tr key={r.id} className={selected.has(r.id) ? "bg-kesarix-orange-tint/40" : "hover:bg-surface-subtle"}>
-                {canAssign && (
+                {selectable && (
                   <td className="px-md py-sm">
                     <input type="checkbox" aria-label={fill(labels.selectRow, { name: r.name })} checked={selected.has(r.id)} onChange={() => toggle(r.id)} />
                   </td>

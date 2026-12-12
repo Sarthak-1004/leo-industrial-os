@@ -29,6 +29,18 @@ Without Supabase settings the app runs in **demo mode** (development only): a sa
 3. Copy `apps/web/.env.example` to `apps/web/.env.local` and fill in the project URL and publishable key. Never commit `.env.local`, and never put the service-role key in the app.
 4. Sign-in: under Authentication → Providers, enable **Phone** with an SMS provider (MSG91 or Twilio; Indian SMS needs a DLT-registered template) and/or **Email** OTP. Email OTP is enough for development.
 
+### WhatsApp and the message worker (Phase 4)
+
+Messages are queued in the database and sent by a worker, so a failed send never undoes a business action.
+
+1. **Worker key.** Generate a random key (e.g. `node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"`), put it in `WORKER_KEY`, and register its hash once in the Supabase SQL editor:
+   `insert into app.worker_keys (key_hash) values (encode(sha256(convert_to('<the key>', 'UTF8')), 'hex'));`
+   It unlocks only the `worker_*` functions. The service-role key is never used by the app.
+2. **Cron.** `vercel.json` calls `/api/jobs/tick` every 5 minutes with `CRON_SECRET`. Elsewhere, call it with `Authorization: Bearer <CRON_SECRET>`.
+3. **Meta WhatsApp Cloud API.** Create a Meta app with WhatsApp, add Leo's staff-bot number (`WHATSAPP_BOT_PHONE_NUMBER_ID`) and a permanent system-user token (`WHATSAPP_ACCESS_TOKEN`). Set the webhook to `https://<your-app>/api/whatsapp/webhook` with `WHATSAPP_VERIFY_TOKEN`, subscribe to `messages`, and set `WHATSAPP_APP_SECRET` so every webhook is signature-checked. Company numbers are onboarded under the same app (embedded signup); each company enters its phone number ID in **Settings → WhatsApp**.
+4. **Templates.** Submit the templates shown in **Settings → WhatsApp → Message templates** (`src/lib/whatsapp/templates.ts`) for approval, category Utility, in en/gu/hi. Have the Gujarati/Hindi wording reviewed, and the MSME 43B(h) wording approved by a CA (it stays off until a company enables it).
+5. Without Meta, `WHATSAPP_PROVIDER=log` prints messages to the server log, and every reminder can still be sent from the user's own WhatsApp with a statement link.
+
 The first person to sign in creates a company on `/onboarding` and becomes its owner. They invite the team from **Settings → Users & roles**; the invite link can be shared on WhatsApp.
 
 ## Conventions
@@ -52,8 +64,8 @@ The first person to sign in creates a company on `/onboarding` and becomes its o
 | 1 | Platform core: OTP login, tenants, roles, RLS, audit | **Done** (needs a Supabase project to run live) |
 | 2 | Customers and collections: customer 360, invoices, receipts with allocation, promises, follow-ups, ageing, MSME 43B(h), CSV import/export, live dashboard | **Done** |
 | 3 | Tally connector: read-only agent, key pairing, company lock, mapping preview, incremental sync, provisional-receipt matching, sync health | **Done** (validate against a real TallyPrime in the pilot) |
-| 4 | WhatsApp reminders, digest, staff bot → **R0, pilots start** | Next |
-| 5 | Sales: enquiries, quotations, orders | |
+| 4 | WhatsApp reminders (manual, bulk, automatic with review), consent and STOP, statement + UPI pay links, daily digests, staff bot, notifications, cost tracking → **R0** | **Done** (needs Meta templates approved to send live) |
+| 5 | Sales: enquiries, quotations, orders | Next |
 | 6 | Stock, dispatch, AI capture → **R1** | |
 | 7 | Operate (R1.1) | |
 | 8 | Intelligence (R2) | |

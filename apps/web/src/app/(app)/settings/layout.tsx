@@ -13,7 +13,7 @@ export default async function SettingsLayout({ children }: LayoutProps<"/setting
     ...(can(session, "users.view") ? [{ href: "/settings/users", label: t("settings.tabs.users") }] : []),
     ...(can(session, "audit.view") ? [{ href: "/settings/audit", label: t("settings.tabs.audit") }] : []),
     ...(can(session, "tally.manage") ? [{ href: "/settings/tally", label: t("settings.tabs.tally") }] : []),
-    soon(t("settings.tabs.whatsapp"), "Phase 2"),
+    ...(can(session, "settings.manage") ? [{ href: "/settings/whatsapp", label: t("settings.tabs.whatsapp") }] : []),
     soon(t("settings.tabs.numbering"), "Phase 5"),
     soon(t("settings.tabs.billing"), "Phase 8"),
   ];
