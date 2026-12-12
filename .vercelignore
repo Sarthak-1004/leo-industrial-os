@@ -1,0 +1,5 @@
+# Never upload local secrets or the raw design zip
+.env*
+!apps/web/.env.example
+*.zip
+node_modules
