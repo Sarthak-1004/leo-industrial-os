@@ -1,7 +1,6 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { headers } from "next/headers";
 import type { MessageKey } from "@/i18n/config";
 import { getTranslator } from "@/i18n/server";
 import type { FormState } from "@/lib/auth/actions";
@@ -9,6 +8,7 @@ import { dbErrorKey } from "@/lib/auth/db-errors";
 import { isRole } from "@/lib/auth/permissions";
 import { can, getSession } from "@/lib/auth/session";
 import { newInviteToken } from "@/lib/auth/tokens";
+import { appOrigin } from "@/lib/origin";
 import { isDemoMode } from "@/lib/supabase/env";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { companySettingsSchema, emailSchema, mobileSchema } from "@/lib/validation";
@@ -65,14 +65,6 @@ export async function updateCompany(_prev: FormState, formData: FormData): Promi
 
 export type InviteState = FormState & { link?: string; shareText?: string };
 
-async function appOrigin(): Promise<string> {
-  const configured = process.env.NEXT_PUBLIC_APP_URL;
-  if (configured) return configured.replace(/\/$/, "");
-  const h = await headers();
-  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3000";
-  const proto = h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");
-  return `${proto}://${host}`;
-}
 
 /** Create an invitation and return the one-time link. Only the token's hash is stored. */
 export async function createInvite(_prev: InviteState, formData: FormData): Promise<InviteState> {

@@ -222,6 +222,8 @@ export function customer360(customerId: string, timeZone: string, msmeEnabled: b
       allocated,
       unallocated: r.amount - allocated,
       createdAt: stamp(today, r.ago),
+      source: "leo",
+      matched: false,
     };
   });
   const promises: PaymentPromise[] = PROMISES.filter((p) => p.customerId === c.id).map((p) => {

@@ -261,6 +261,8 @@ const toReceipt = (r: Row): Receipt => ({
   allocated: num(r.allocated_paise),
   unallocated: num(r.unallocated_paise),
   createdAt: String(r.created_at),
+  source: r.source === "tally" ? "tally" : "leo",
+  matched: Boolean(r.matched_receipt_id),
 });
 
 const toPromise = (r: Row): PaymentPromise => ({

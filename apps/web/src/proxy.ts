@@ -3,7 +3,8 @@ import { NextResponse, type NextRequest } from "next/server";
 import { getSupabaseEnv } from "@/lib/supabase/env";
 
 /** Routes reachable without a session. */
-const PUBLIC_PATHS = ["/login", "/invite"];
+// /api/connector authenticates the Leo Connector by its key, not by a user session.
+const PUBLIC_PATHS = ["/login", "/invite", "/api/connector"];
 
 /**
  * Refreshes the Supabase session cookie on every request and sends signed-out

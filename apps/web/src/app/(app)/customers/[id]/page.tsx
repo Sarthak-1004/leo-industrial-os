@@ -171,7 +171,7 @@ async function CustomerPageContent({ params, searchParams }: PageProps<"/custome
                     <tr key={i.id} className="align-top">
                       <td className="px-md py-sm font-mono text-mono-sm">
                         {i.invoiceRef}
-                        {i.source === "manual" && <span className="block font-sans text-label-sm text-text-muted" title={t("customer360.invoices.manualNote")}>{t("customer360.details.sources.manual")}</span>}
+                        <span className="block font-sans text-label-sm text-text-muted" title={i.source === "manual" ? t("customer360.invoices.manualNote") : undefined}>{t(`customer360.details.sources.${i.source}`)}</span>
                       </td>
                       <td className="px-md py-sm font-mono text-mono-sm">{formatDay(i.invoiceDate)}</td>
                       <td className="px-md py-sm font-mono text-mono-sm">{formatDay(i.dueDate)}</td>
@@ -284,7 +284,7 @@ async function CustomerPageContent({ params, searchParams }: PageProps<"/custome
                     <td className="px-md py-sm text-right text-body-sm tabular-nums">{formatINR(r.amount)}</td>
                     <td className="px-md py-sm text-right text-body-sm tabular-nums">
                       {formatINR(r.allocated)}
-                      {r.unallocated > 0 && r.status !== "cancelled" && (
+                      {r.source === "leo" && r.unallocated > 0 && r.status !== "cancelled" && (
                         <span className="block text-label-sm text-warning-text no-underline">
                           {t("customer360.receipts.onAccount", { amount: formatINR(r.unallocated) })}
                         </span>
@@ -294,14 +294,15 @@ async function CustomerPageContent({ params, searchParams }: PageProps<"/custome
                       <Badge tone={r.status === "confirmed" ? "success" : r.status === "provisional" ? "warning" : "neutral"}>
                         {t(`customer360.receipts.status.${r.status}`)}
                       </Badge>
+                      {r.source === "tally" && <span className="mt-xs block text-label-sm text-text-muted">{t("customer360.receipts.fromTally")}</span>}
                     </td>
                     <td className="flex flex-col items-start gap-xs px-md py-sm no-underline">
-                      {r.status !== "cancelled" && r.unallocated > 0 && openInvoices.length > 0 && can(session, "receipts.create") && (
+                      {r.source === "leo" && r.status !== "cancelled" && r.unallocated > 0 && openInvoices.length > 0 && can(session, "receipts.create") && (
                         <Link href={`/customers/${customer.id}/payment?receipt=${r.id}`} className="text-label-md text-info hover:underline">
                           {t("payment.allocateTitle")}
                         </Link>
                       )}
-                      {r.status !== "cancelled" && canEditMoney && (
+                      {r.source === "leo" && r.status !== "cancelled" && canEditMoney && (
                         <CancelWithReason
                           action={cancelReceipt}
                           hidden={{ receiptId: r.id, customerId: customer.id }}

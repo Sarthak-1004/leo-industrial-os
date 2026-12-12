@@ -1,0 +1,25 @@
+{
+  "name": "@leo/connector",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Leo Connector: reads TallyPrime (read-only) and pushes customers, outstanding bills and receipts to Leo.",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node src/main.ts",
+    "check": "node src/main.ts --check",
+    "once": "node src/main.ts --once",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "fast-xml-parser": "^5.12.1"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "typescript": "^5.9.3",
+    "vitest": "5.1.2"
+  }
+}

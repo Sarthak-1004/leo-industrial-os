@@ -9,6 +9,8 @@ import { Kpi } from "@/components/ui/kpi";
 import { getTranslator } from "@/i18n/server";
 import { can, getSession } from "@/lib/auth/session";
 import { getCollectionsSummary, getMsmeAlerts, getPromisesDueToday, listCustomerBalances } from "@/lib/data/collections";
+import { getTallyStatus } from "@/lib/data/tally";
+import { isStale } from "@/lib/relative-time";
 import { daysBetweenIso, formatDay, formatINR, formatINRCompact } from "@/lib/format";
 
 export const metadata = { title: "Today" };
@@ -51,11 +53,12 @@ export default async function TodayPage() {
     );
   }
 
-  const [s, overdueCustomers, promises, msme] = await Promise.all([
+  const [s, overdueCustomers, promises, msme, tally] = await Promise.all([
     getCollectionsSummary(session),
     listCustomerBalances(session, { view: "overdue", withBalanceOnly: true }),
     getPromisesDueToday(session),
     getMsmeAlerts(session),
+    getTallyStatus(session),
   ]);
   const top = overdueCustomers.slice(0, 5);
   const promisesTotal = promises.reduce((sum, p) => sum + p.amount, 0);
@@ -111,6 +114,16 @@ export default async function TodayPage() {
           footer={s.dsoDays === null ? t("today.dsoNone") : t("today.dsoBasis")}
         />
       </section>
+
+      {tally?.enabled && isStale(tally.lastSuccessAt) && (
+        <Link
+          href="/settings/tally"
+          className="flex items-center gap-sm rounded-md bg-danger-tint px-md py-sm text-label-md text-danger-text hover:underline"
+        >
+          <Icon name="sync_problem" className="text-[18px]" />
+          {t("tally.stale")}
+        </Link>
+      )}
 
       {s.brokenPromises > 0 && (
         <Link

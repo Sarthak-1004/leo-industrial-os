@@ -114,6 +114,9 @@ export type Receipt = {
   allocated: number;
   unallocated: number;
   createdAt: string;
+  source: "leo" | "tally";
+  /** Set when a Leo receipt has been confirmed by a Tally receipt. */
+  matched: boolean;
 };
 
 export type PaymentPromise = {

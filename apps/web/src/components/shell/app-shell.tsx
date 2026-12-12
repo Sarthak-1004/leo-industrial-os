@@ -4,7 +4,8 @@ import { Icon } from "@/components/ui/icon";
 import { getTranslator } from "@/i18n/server";
 import { signOut } from "@/app/login/actions";
 import { can, getSession } from "@/lib/auth/session";
-import { mockSession } from "@/lib/mock/session";
+import { getTallyStatus } from "@/lib/data/tally";
+import { ago, isStale } from "@/lib/relative-time";
 import { LanguageSwitcher } from "./language-switcher";
 import { BOTTOM_NAV_ITEMS, SIDEBAR_ITEMS } from "./navigation";
 import { BottomNav, SidebarNav } from "./sidebar-nav";
@@ -20,10 +21,10 @@ function LeoMark() {
   );
 }
 
-function SyncChip({ label }: { label: string }) {
+function SyncChip({ label, stale }: { label: string; stale: boolean }) {
   return (
-    <span className="inline-flex items-center gap-xs rounded-full bg-success-tint px-sm py-xs text-label-md text-success-text">
-      <span className="h-2 w-2 rounded-full bg-success" aria-hidden="true" />
+    <span className={`inline-flex items-center gap-xs rounded-full px-sm py-xs text-label-md ${stale ? "bg-danger-tint text-danger-text" : "bg-success-tint text-success-text"}`}>
+      <span className={`h-2 w-2 rounded-full ${stale ? "bg-danger" : "bg-success"}`} aria-hidden="true" />
       {label}
     </span>
   );
@@ -33,12 +34,16 @@ function SyncChip({ label }: { label: string }) {
 export async function AppShell({ children }: { children: ReactNode }) {
   const [{ locale, t }, session] = await Promise.all([getTranslator(), getSession()]);
   const { tenant, user } = session;
-  const { tallyLastSyncMinutes } = mockSession;
+  const tally = await getTallyStatus(session);
   const sidebarItems = SIDEBAR_ITEMS.filter((i) => i.href !== "/settings" || can(session, "settings.view")).map(
     (i) => ({ href: i.href, icon: i.icon, label: t(i.labelKey) }),
   );
   const bottomItems = BOTTOM_NAV_ITEMS.map((i) => ({ href: i.href, icon: i.icon, label: t(i.labelKey) }));
-  const syncLabel = t("topbar.tallySynced", { minutes: tallyLastSyncMinutes });
+  // DASH-04: data freshness is always visible once Tally is connected.
+  const tallyStale = tally?.enabled ? isStale(tally.lastSuccessAt) : false;
+  const syncLabel = tally?.enabled
+    ? t(tallyStale ? "topbar.tallyStale" : "topbar.tallySyncedWhen", { when: ago(tally.lastSuccessAt, t) })
+    : null;
 
   return (
     <div lang={locale} className="flex min-h-screen">
@@ -90,10 +95,9 @@ export async function AppShell({ children }: { children: ReactNode }) {
             />
           </label>
           <div className="flex items-center gap-sm lg:gap-md">
-            {/* Sample status until the Tally connector (Phase 3) reports real sync times. */}
-            {session.demo && (
+            {syncLabel && (
               <span className="hidden sm:inline-flex">
-                <SyncChip label={syncLabel} />
+                <SyncChip label={syncLabel} stale={tallyStale} />
               </span>
             )}
             <span className="hidden lg:inline-flex">
