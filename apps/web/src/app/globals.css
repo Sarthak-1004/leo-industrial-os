@@ -55,6 +55,15 @@
   --spacing-xl: 32px;
   --spacing-2xl: 48px;
 
+  /* Tailwind resolves max-w-* against --max-width before --spacing, so without these
+     max-w-sm would become 8px (the spacing token) instead of a readable column width. */
+  --max-width-xs: 20rem;
+  --max-width-sm: 24rem;
+  --max-width-md: 28rem;
+  --max-width-lg: 32rem;
+  --max-width-xl: 36rem;
+  --max-width-2xl: 42rem;
+
   /* Type scale */
   --text-display-md: 28px;
   --text-display-md--line-height: 36px;

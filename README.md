@@ -27,7 +27,9 @@ Without Supabase settings the app runs in **demo mode** (development only): a sa
 1. Create a Supabase project (region: Mumbai, `ap-south-1`).
 2. Apply the migrations in `supabase/migrations/` in order: `supabase link` then `supabase db push`, or paste each file into the SQL editor.
 3. Copy `apps/web/.env.example` to `apps/web/.env.local` and fill in the project URL and publishable key. Never commit `.env.local`, and never put the service-role key in the app.
-4. Sign-in: under Authentication → Providers, enable **Phone** with an SMS provider (MSG91 or Twilio; Indian SMS needs a DLT-registered template) and/or **Email** OTP. Email OTP is enough for development.
+4. Sign-in: under Authentication → Providers, enable **Phone** with an SMS provider (MSG91 or Twilio; Indian SMS needs a DLT-registered template) and/or **Email** OTP. Email OTP is enough for development. Leo's login asks for a 6-digit code, so edit Authentication → Email Templates → **Magic Link** to show `{{ .Token }}` instead of (or as well as) the link.
+5. Under Authentication → URL Configuration, set the Site URL to the app's address (e.g. `https://leo-industrial-os.vercel.app`) and add `http://localhost:3000/**` to the redirect URLs.
+6. On Vercel, add the same values as environment variables (Project → Settings → Environment Variables), plus `NEXT_PUBLIC_APP_URL`, then redeploy.
 
 ### WhatsApp and the message worker (Phase 4)
 
@@ -36,7 +38,7 @@ Messages are queued in the database and sent by a worker, so a failed send never
 1. **Worker key.** Generate a random key (e.g. `node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"`), put it in `WORKER_KEY`, and register its hash once in the Supabase SQL editor:
    `insert into app.worker_keys (key_hash) values (encode(sha256(convert_to('<the key>', 'UTF8')), 'hex'));`
    It unlocks only the `worker_*` functions. The service-role key is never used by the app.
-2. **Cron.** `vercel.json` calls `/api/jobs/tick` every 5 minutes with `CRON_SECRET`. Elsewhere, call it with `Authorization: Bearer <CRON_SECRET>`.
+2. **Cron.** `vercel.json` calls `/api/jobs/tick` with `CRON_SECRET` once a day at 09:00 IST, because Vercel's Hobby plan allows only daily cron jobs. On Pro, change the schedule to `*/5 * * * *`; elsewhere, call it every few minutes with `Authorization: Bearer <CRON_SECRET>`.
 3. **Meta WhatsApp Cloud API.** Create a Meta app with WhatsApp, add Leo's staff-bot number (`WHATSAPP_BOT_PHONE_NUMBER_ID`) and a permanent system-user token (`WHATSAPP_ACCESS_TOKEN`). Set the webhook to `https://<your-app>/api/whatsapp/webhook` with `WHATSAPP_VERIFY_TOKEN`, subscribe to `messages`, and set `WHATSAPP_APP_SECRET` so every webhook is signature-checked. Company numbers are onboarded under the same app (embedded signup); each company enters its phone number ID in **Settings → WhatsApp**.
 4. **Templates.** Submit the templates shown in **Settings → WhatsApp → Message templates** (`src/lib/whatsapp/templates.ts`) for approval, category Utility, in en/gu/hi. Have the Gujarati/Hindi wording reviewed, and the MSME 43B(h) wording approved by a CA (it stays off until a company enables it).
 5. Without Meta, `WHATSAPP_PROVIDER=log` prints messages to the server log, and every reminder can still be sent from the user's own WhatsApp with a statement link.
