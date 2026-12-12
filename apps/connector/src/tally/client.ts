@@ -1,4 +1,5 @@
 import { XMLParser } from "fast-xml-parser";
+import { assertVoucherImportOnly, parseImportResponse } from "./writeback.ts";
 import { assertReadOnly } from "./xml.ts";
 
 /** Tally sometimes emits control characters as numeric entities (&#4;) that are invalid XML. */
@@ -77,5 +78,11 @@ export class TallyClient {
   async export(xml: string): Promise<XmlNode> {
     assertReadOnly(xml);
     return parseTally(await this.transport(xml));
+  }
+
+  /** TALLY-10: import one Leo voucher. Anything other than a tagged voucher import is refused. */
+  async importVoucher(xml: string): Promise<{ ok: boolean; voucherId: string | null; error: string | null }> {
+    assertVoucherImportOnly(xml);
+    return parseImportResponse(sanitizeXml(await this.transport(xml)));
   }
 }

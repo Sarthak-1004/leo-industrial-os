@@ -17,7 +17,11 @@ export type TemplateKey =
   | "payment_reminder_msme"
   | "owner_digest"
   | "accounts_digest"
-  | "dispatch_update";
+  | "dispatch_update"
+  | "report_collections"
+  | "report_sales"
+  | "report_stock"
+  | "report_actions";
 
 type Template = { params: string[]; body: Record<Lang, string> };
 
@@ -70,6 +74,39 @@ export const TEMPLATES: Record<TemplateKey, Template> = {
       hi: "सुप्रभात. {{1}} के लिए आज की वसूली, {{2}}: {{4}} खातों में {{3}} अतिदेय. आज के भुगतान वादे: {{5}}. पहले फ़ोन करें: {{6}}. Leo खोलें: {{7}}",
     },
   },
+  // DASH-06 scheduled reports (staff bot). {{3}} in collections/sales is the period in days.
+  report_collections: {
+    params: ["company", "date", "period", "collected_period", "outstanding", "overdue", "overdue_accounts", "top", "app_link"],
+    body: {
+      en: "Leo collections report for {{1}}, {{2}}. Collected in the last {{3}} day(s): {{4}}. Outstanding: {{5}}. Overdue: {{6}} across {{7}} accounts. Top overdue: {{8}}. Details: {{9}}",
+      gu: "{{1}} માટે Leo વસૂલાત રિપોર્ટ, {{2}}. છેલ્લા {{3}} દિવસમાં વસૂલ: {{4}}. કુલ બાકી: {{5}}. મુદત વીતેલ: {{6}}, {{7}} ખાતામાં. સૌથી વધુ બાકી: {{8}}. વિગત: {{9}}",
+      hi: "{{1}} के लिए Leo वसूली रिपोर्ट, {{2}}. पिछले {{3}} दिन में वसूली: {{4}}. कुल बकाया: {{5}}. अतिदेय: {{6}}, {{7}} खातों में. सबसे अधिक बकाया: {{8}}. विवरण: {{9}}",
+    },
+  },
+  report_sales: {
+    params: ["company", "date", "period", "enquiries", "quotes", "orders", "orders_value", "dispatches", "delayed", "app_link"],
+    body: {
+      en: "Leo sales report for {{1}}, {{2}}, last {{3}} day(s): {{4}} new enquiries, {{5}} quotations, {{6}} orders worth {{7}}, {{8}} dispatches. Orders running late: {{9}}. Details: {{10}}",
+      gu: "{{1}} માટે Leo વેચાણ રિપોર્ટ, {{2}}, છેલ્લા {{3}} દિવસ: {{4}} નવી પૂછપરછ, {{5}} ક્વોટેશન, {{7}} ના {{6}} ઓર્ડર, {{8}} રવાનગી. મોડા ઓર્ડર: {{9}}. વિગત: {{10}}",
+      hi: "{{1}} के लिए Leo बिक्री रिपोर्ट, {{2}}, पिछले {{3}} दिन: {{4}} नई पूछताछ, {{5}} कोटेशन, {{7}} के {{6}} ऑर्डर, {{8}} रवानगी. देर वाले ऑर्डर: {{9}}. विवरण: {{10}}",
+    },
+  },
+  report_stock: {
+    params: ["company", "date", "low", "reorder", "reorder_items", "expiring", "jobwork_near", "app_link"],
+    body: {
+      en: "Leo stock report for {{1}}, {{2}}. Below minimum: {{3}} items. To reorder: {{4}} ({{5}}). Batches expiring within 30 days: {{6}}. Job-work challans near the return deadline: {{7}}. Details: {{8}}",
+      gu: "{{1}} માટે Leo સ્ટોક રિપોર્ટ, {{2}}. ન્યૂનતમથી ઓછી: {{3}} આઇટમ. ફરી મંગાવવી: {{4}} ({{5}}). 30 દિવસમાં સમાપ્ત થતી બેચ: {{6}}. પરત તારીખ નજીક જોબ-વર્ક ચલણ: {{7}}. વિગત: {{8}}",
+      hi: "{{1}} के लिए Leo स्टॉक रिपोर्ट, {{2}}. न्यूनतम से कम: {{3}} आइटम. फिर से मँगाने हैं: {{4}} ({{5}}). 30 दिन में समाप्त होने वाले बैच: {{6}}. वापसी तिथि के पास जॉब-वर्क चालान: {{7}}. विवरण: {{8}}",
+    },
+  },
+  report_actions: {
+    params: ["company", "date", "action_count", "actions", "app_link"],
+    body: {
+      en: "Leo next actions for {{1}}, {{2}}: {{3}} items need attention. Do first: {{4}}. Open Leo: {{5}}",
+      gu: "{{1}} માટે Leo આગળનાં કામ, {{2}}: {{3}} બાબત પર ધ્યાન જોઈએ. પહેલાં કરો: {{4}}. Leo ખોલો: {{5}}",
+      hi: "{{1}} के लिए Leo अगले काम, {{2}}: {{3}} बातों पर ध्यान चाहिए. पहले करें: {{4}}. Leo खोलें: {{5}}",
+    },
+  },
 };
 
 export const metaTemplateName = (key: TemplateKey) => `leo_${key}`;
@@ -106,6 +143,21 @@ export function paramValues(params: Record<string, unknown>, extras: { link?: st
     transporter: String(params.transporter ?? "—"),
     lr_number: String(params.lr_number ?? "—"),
     vehicle_no: String(params.vehicle_no ?? "—"),
+    period: String(params.period_days ?? 7),
+    collected_period: formatINRCompact(Number(params.collected_paise ?? 0)),
+    enquiries: String(params.enquiries ?? 0),
+    quotes: String(params.quotes ?? 0),
+    orders: String(params.orders ?? 0),
+    orders_value: formatINRCompact(Number(params.orders_paise ?? 0)),
+    dispatches: String(params.dispatches ?? 0),
+    delayed: String(params.delayed ?? 0),
+    low: String(params.low ?? 0),
+    reorder: String(params.reorder ?? 0),
+    reorder_items: String(params.reorder_items || "—"),
+    expiring: String(params.expiring ?? 0),
+    jobwork_near: String(params.jobwork_near ?? 0),
+    action_count: String(params.action_count ?? 0),
+    actions: String(params.actions || "—"),
   };
   return Object.fromEntries(Object.entries(values).map(([k, v]) => [k, clean(v) || "—"]));
 }

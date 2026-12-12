@@ -1,8 +1,8 @@
 {
   "name": "@leo/connector",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
-  "description": "Leo Connector: reads TallyPrime (read-only) and pushes customers, outstanding bills and receipts to Leo.",
+  "description": "Leo Connector: reads TallyPrime and pushes customers, outstanding bills and receipts to Leo; optionally posts approved receipts and sales orders back.",
   "type": "module",
   "engines": {
     "node": ">=24"

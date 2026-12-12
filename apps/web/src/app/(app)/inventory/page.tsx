@@ -37,6 +37,10 @@ async function Content({ searchParams }: PageProps<"/inventory">) {
           <p className="text-body-sm text-text-muted">{t("inventory.subtitle")}</p>
         </div>
         <div className="flex flex-wrap gap-sm">
+        <Link href="/inventory/scan" className="inline-flex items-center gap-xs rounded-md border border-border bg-surface px-md py-sm text-label-lg hover:bg-surface-subtle">
+          <Icon name="barcode_scanner" className="text-[18px]" />
+          {t("scan.title")}
+        </Link>
         <Link href="/inventory/godowns" className="inline-flex items-center gap-xs rounded-md border border-border bg-surface px-md py-sm text-label-lg hover:bg-surface-subtle">
           <Icon name="warehouse" className="text-[18px]" />
           {t("godowns.title")}

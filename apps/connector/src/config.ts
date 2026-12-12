@@ -11,6 +11,8 @@ export type Config = {
   /** Scheduled sync window in the tenant's local hours (inclusive start, exclusive end). */
   businessHours: { start: number; end: number };
   heartbeatSeconds: number;
+  /** TALLY-10: allow writing approved receipts/sales orders into Tally. Off unless set on this PC. */
+  writeback: boolean;
 };
 
 const DEFAULTS = { tallyUrl: "http://127.0.0.1:9000", businessHours: { start: 8, end: 21 }, heartbeatSeconds: 60 };
@@ -33,6 +35,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, read: (path: st
     tallyUrl: env.TALLY_URL ?? file.tallyUrl ?? DEFAULTS.tallyUrl,
     businessHours: file.businessHours ?? DEFAULTS.businessHours,
     heartbeatSeconds: file.heartbeatSeconds ?? DEFAULTS.heartbeatSeconds,
+    writeback: env.LEO_WRITEBACK === "1" || file.writeback === true,
   };
   if (!/^https:\/\//.test(config.leoUrl) && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(config.leoUrl)) {
     throw new Error("leoUrl must be an https:// address (http is allowed only for localhost testing)");

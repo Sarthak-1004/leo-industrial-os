@@ -1,8 +1,9 @@
 # Leo Connector
 
-A small background program for the Windows computer that runs **TallyPrime**. It reads customers, outstanding bills and receipts from Tally and sends them to Leo over HTTPS.
+A small background program for the Windows computer that runs **TallyPrime**. It reads customers, outstanding bills and receipts from Tally and sends them to Leo over HTTPS. Optionally, it posts receipts and sales orders that an owner or admin approved in Leo back into Tally (write-back, see below).
 
-- **Read-only.** It only sends *Export* requests to Tally. Every request is checked before it is sent, and anything else is refused (`src/tally/xml.ts`, `assertReadOnly`). It never changes Tally data.
+- **Read-only by default.** Sync only sends *Export* requests to Tally. Every request is checked before it is sent, and anything else is refused (`src/tally/xml.ts`, `assertReadOnly`).
+- **Write-back only when switched on twice.** The company turns it on in Leo → Settings → Tally → Tally write-back, *and* `"writeback": true` is set in this computer's `connector.json`. Only voucher imports tagged by Leo are allowed: no ledgers, stock items or other masters, no deletes or cancellations (`src/tally/writeback.ts`, `assertVoucherImportOnly`).
 - **Outbound only.** It calls Leo; Leo never connects to the Tally computer. Tally's XML port is only used on `localhost`.
 - **One key per company.** The key is shown once in Leo → Settings → Tally. Leo stores only its SHA-256, and the key can be revoked at any time.
 
@@ -45,6 +46,17 @@ Every 60 seconds it sends a heartbeat (version, whether Tally is reachable, whic
 | Receipts | Receipt vouchers | Only changes since the last sync (by AlterID) |
 
 Uploads go in chunks of up to 1,000 records, and every step is safe to retry. Leo applies a run only after all of it has arrived. Watermarks advance only after Leo has applied the run, so a failed run is simply repeated.
+
+## Write-back (TALLY-10)
+
+1. In Leo → Settings → Tally → **Tally write-back**, tick *Allow posting approved vouchers*, and enter the exact Tally names of the bank/cash ledger (for receipts) and the sales ledger (for orders).
+2. Add `"writeback": true` to `C:\ProgramData\Leo\connector.json` and restart the connector. It logs `write-back allowed on this PC` at start.
+3. Staff click **Send to Tally** on a receipt or an order; an owner or admin approves each one. Leo freezes exactly what will be posted at approval.
+4. On its next heartbeat the connector posts approved vouchers into the selected company and reports each result. Failures show in Leo with Tally's error and notify owners and admins; they can retry after fixing the cause (for example, creating a missing ledger).
+
+Every voucher carries `REMOTEID="leo-<kind>-<id>"`, so posting the same voucher again alters it instead of creating a duplicate. Receipts posted this way come back in the next sync and match the Leo receipt; the write-back list flags any that do not appear within a day. Sales orders are posted at taxable value (GST is charged on the Tally invoice); stock items must exist in Tally with the item's name or its *Name in Tally*.
+
+**To confirm in the pilot:** the import response fields (`CREATED`, `ALTERED`, `LASTVCHID`), REMOTEID alter behaviour, and the Sales Order voucher layout against the customer's TallyPrime version.
 
 ## Commands
 

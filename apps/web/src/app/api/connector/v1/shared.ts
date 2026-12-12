@@ -29,13 +29,14 @@ export async function readRequest(request: Request): Promise<{ key: string; body
 }
 
 /** Calls a connector function and maps database errors to HTTP statuses the connector understands. */
-export async function callConnector(fn: string, args: Record<string, unknown>) {
+export async function callConnector(fn: string, args: Record<string, unknown>, map: (data: unknown) => unknown = (d) => d ?? { ok: true }) {
   const { data, error } = await createSupabaseAnonClient().rpc(fn, args);
-  if (!error) return json(data ?? { ok: true });
+  if (!error) return json(map(data));
   const m = error.message;
   if (m.includes("invalid connector key")) return json({ error: "invalid connector key" }, 401);
   if (m.includes("company mismatch") || m.includes("no Tally company")) return json({ error: m }, 409);
   if (m.includes("run not") || m.includes("violates check constraint")) return json({ error: m }, 400);
+  if (m.includes("write-back not found")) return json({ error: m }, 404);
   console.error(`connector ${fn} failed`, m);
   return json({ error: "server error" }, 500);
 }

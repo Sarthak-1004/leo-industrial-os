@@ -20,6 +20,10 @@ import { formatIndianMobile } from "@/lib/validation";
 import { cancelInvoice, cancelReceipt } from "../actions";
 import { CancelPromiseButton, CancelWithReason, ContactEditor, FollowUpPanel, RemoveContactButton } from "./customer-controls";
 import { CancelMessageButton, PauseReminders, ShareStatement } from "./messaging-controls";
+import { SharePortalLink } from "@/components/intel/share-portal-link";
+import { getWritebackStatuses, type WritebackStatus } from "@/lib/data/intelligence";
+import { getTallyStatus } from "@/lib/data/tally";
+import { SendToTally } from "../../settings/tally/writeback/writeback-controls";
 
 export const metadata = { title: "Customer" };
 
@@ -47,6 +51,9 @@ async function CustomerPageContent({ params, searchParams }: PageProps<"/custome
   if (!data) notFound();
 
   const { customer, balance, contacts, invoices, receipts, promises, activities } = data;
+  // TALLY-10: Leo receipts can be queued for posting into Tally (owner/admin approve each one).
+  const tally = can(session, "receipts.create") ? await getTallyStatus(session) : null;
+  const writebacks = tally?.enabled ? await getWritebackStatuses(session, "receipt", receipts.filter((r) => r.source === "leo").map((r) => r.id)) : new Map<string, WritebackStatus>();
   const money = can(session, "receivables.view");
   const canEditMoney = can(session, "receivables.edit");
   const tz = session.tenant.timezone;
@@ -111,6 +118,12 @@ async function CustomerPageContent({ params, searchParams }: PageProps<"/custome
               customerId={customer.id}
               phone={primary?.phone ?? null}
               labels={{ share: t("reminders.shareStatement"), info: t("reminders.statementLink"), copy: t("reminders.copyLink"), copied: t("reminders.copied"), whatsapp: t("customer360.whatsapp") }}
+            />
+          )}
+          {money && (
+            <SharePortalLink
+              customerId={customer.id}
+              labels={{ share: t("portal.share"), info: t("portal.shareInfo"), copy: t("reminders.copyLink"), copied: t("reminders.copied"), whatsapp: t("customer360.whatsapp") }}
             />
           )}
           {can(session, "quotations.create") && !customer.archived && (
@@ -339,6 +352,11 @@ async function CustomerPageContent({ params, searchParams }: PageProps<"/custome
                         <Link href={`/customers/${customer.id}/payment?receipt=${r.id}`} className="text-label-md text-info hover:underline">
                           {t("payment.allocateTitle")}
                         </Link>
+                      )}
+                      {r.source === "leo" && r.status !== "cancelled" && !r.matched && tally?.enabled && (
+                        writebacks.get(r.id)
+                          ? <Badge tone="info">{t(`writeback.status.${writebacks.get(r.id)!}`)}</Badge>
+                          : <SendToTally kind="receipt" sourceId={r.id} back={`/customers/${customer.id}`} labels={m.writeback} />
                       )}
                       {r.source === "leo" && r.status !== "cancelled" && canEditMoney && (
                         <CancelWithReason

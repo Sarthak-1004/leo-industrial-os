@@ -12,6 +12,8 @@ import { listMembers } from "@/lib/data/collections";
 import { getItemStock } from "@/lib/data/inventory";
 import { getItemOperate, listBatchStock, listLocations } from "@/lib/data/operate";
 import { daysBetweenIso, formatDate, formatDay, formatNumber, todayIso } from "@/lib/format";
+import { getItemDetails } from "@/lib/data/intelligence";
+import { ItemDetailsForm } from "../item-details-form";
 import { BatchTrackingToggle, MovementForm, TransferForm, UnitEditor } from "../stock-controls";
 
 export const metadata = { title: "Item stock" };
@@ -28,6 +30,7 @@ async function Content({ params }: PageProps<"/inventory/[id]">) {
   const [{ t, m }, session, { id }] = await Promise.all([getTranslator(), getSession(), params]);
   if (!can(session, "inventory.view")) return <NoAccess message={t("common.noAccess")} />;
   const [data, members, operate, godowns, batchStock] = await Promise.all([getItemStock(session, id), listMembers(session), getItemOperate(session, id), listLocations(session), listBatchStock(session, id)]);
+  const details = can(session, "inventory.move") || can(session, "quotations.create") ? await getItemDetails(session, id) : null;
   if (!data) notFound();
   const { stock, movements, units } = data;
   const name = new Map(members.map((x) => [x.userId, x.name]));
@@ -139,6 +142,12 @@ async function Content({ params }: PageProps<"/inventory/[id]">) {
             <Card className="flex flex-col gap-sm">
               <CardHeader title={t("transfer.title")} />
               <TransferForm itemId={stock.itemId} units={units.map((u) => u.unit)} base={stock.unit} godowns={godowns} batchTracked={operate.batchTracked} batches={choices} labels={m.transfer} batchLabels={m.batches} qtyLabels={{ qty: m.inventory.qty, unit: m.inventory.unit }} />
+            </Card>
+          )}
+          {details && (
+            <Card className="flex flex-col gap-sm">
+              <CardHeader title={t("itemDetails.title")} />
+              <ItemDetailsForm itemId={stock.itemId} details={details} labels={m.itemDetails} />
             </Card>
           )}
           {canMove && (

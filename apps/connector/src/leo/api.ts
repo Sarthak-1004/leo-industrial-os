@@ -1,3 +1,5 @@
+import type { WritebackItem } from "../tally/writeback.ts";
+
 /** HTTPS client for Leo's connector API. Outbound-only: Leo never connects to this machine. */
 
 export type HeartbeatInfo = { agent_version: string; tally_reachable: boolean; companies: { name: string }[] };
@@ -8,6 +10,9 @@ export type ConnectorConfig = {
   since: { ledgers_alter_id: number; vouchers_alter_id: number };
   interval_minutes: number;
   timezone: string;
+  /** TALLY-10: the company enabled write-back in Leo, and how many approved vouchers wait. */
+  writeback_enabled?: boolean;
+  writeback_pending?: number;
 };
 export type Kind = "ledgers" | "bills" | "receipts";
 
@@ -64,6 +69,12 @@ export class LeoApi {
   }
   putChunk(runId: string, kind: Kind, chunkNo: number, items: unknown[]) {
     return this.post<{ ok: true }>(`/runs/${runId}/chunks`, { kind, chunk_no: chunkNo, items });
+  }
+  claimWritebacks(limit = 20) {
+    return this.post<{ items: WritebackItem[] }>("/writeback/claim", { limit });
+  }
+  reportWriteback(id: string, ok: boolean, voucherNumber: string | null, error: string | null) {
+    return this.post<{ ok: true }>("/writeback/report", { id, ok, voucher_number: voucherNumber, error });
   }
   finishRun(runId: string, ok: boolean, error: string | null, watermarks: Record<string, number>) {
     return this.post<{ status: string; counts?: Record<string, number> }>(`/runs/${runId}/finish`, { ok, error, watermarks });

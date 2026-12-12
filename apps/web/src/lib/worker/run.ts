@@ -55,7 +55,7 @@ export async function sendClaimed(deps: WorkerDeps, m: Claimed): Promise<"sent" 
       await deps.rpc("worker_attach_link", { p_message: m.id, p_token_hash: createHash("sha256").update(token).digest("hex"), p_days: STATEMENT_DAYS });
       link = `${deps.appUrl}/s/${token}`;
     }
-    const appUrl = m.template === "accounts_digest" ? `${deps.appUrl}/collections` : deps.appUrl;
+    const appUrl = m.template === "accounts_digest" ? `${deps.appUrl}/collections` : m.template.startsWith("report_") ? `${deps.appUrl}/reports` : deps.appUrl;
     const rendered = renderTemplate(m.template, m.language, m.params, { link, appUrl });
     const result = await deps.provider.sendTemplate({ from, to: m.to, template: rendered.name, language: m.language, params: rendered.params, text: rendered.text });
     await deps.rpc("worker_report", { p_message: m.id, p_ok: true, p_provider_id: result.providerMessageId, p_error: null, p_permanent: false, p_cost_paise: deps.costPaise });
@@ -69,7 +69,11 @@ export async function sendClaimed(deps: WorkerDeps, m: Claimed): Promise<"sent" 
 
 /** One cron tick: schedule due work, then send what is due (bounded per tick). */
 export async function runWorker(deps: WorkerDeps, maxBatches = 4) {
-  const tick = { ...((await deps.rpc("worker_tick", {})) as object), ...((await deps.rpc("worker_tick_sales", {})) as object) };
+  const tick = {
+    ...((await deps.rpc("worker_tick", {})) as object),
+    ...((await deps.rpc("worker_tick_sales", {})) as object),
+    ...((await deps.rpc("worker_tick_reports", {})) as object),
+  };
   let sent = 0;
   let failed = 0;
   for (let i = 0; i < maxBatches; i++) {

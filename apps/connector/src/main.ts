@@ -3,8 +3,9 @@ import { LeoApi, LeoApiError } from "./leo/api.ts";
 import { isScheduledSyncDue, runSync } from "./sync.ts";
 import { httpTransport, TallyClient } from "./tally/client.ts";
 import { fetchCompanies } from "./tally/extract.ts";
+import { runWriteback } from "./writeback.ts";
 
-const VERSION = "0.1.0";
+const VERSION = "0.2.0";
 const log = (msg: string) => console.log(`${new Date().toISOString()} ${msg}`);
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -25,7 +26,7 @@ async function main() {
   let stopping = false;
   for (const signal of ["SIGINT", "SIGTERM"] as const) process.on(signal, () => (stopping = true));
   let lastRun: Date | null = null;
-  log(`Leo Connector ${VERSION} started (read-only). Tally: ${config.tallyUrl}`);
+  log(`Leo Connector ${VERSION} started (${config.writeback ? "write-back allowed on this PC" : "read-only"}). Tally: ${config.tallyUrl}`);
 
   while (!stopping) {
     try {
@@ -48,6 +49,11 @@ async function main() {
           lastRun = new Date();
           await runSync(tally, api, remote, log);
         }
+      }
+      // TALLY-10: only when enabled in Leo AND in this PC's config, and the selected company is open.
+      if (reachable && config.writeback && remote.writeback_enabled && (remote.writeback_pending ?? 0) > 0
+          && remote.company && companies.some((c) => c.name === remote.company)) {
+        await runWriteback(tally, api, remote.company, log);
       }
       if (args.has("--once")) return;
     } catch (error) {

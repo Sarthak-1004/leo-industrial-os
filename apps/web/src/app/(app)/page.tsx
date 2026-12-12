@@ -10,6 +10,9 @@ import { getTranslator } from "@/i18n/server";
 import { can, getSession } from "@/lib/auth/session";
 import { getCollectionsSummary, getMsmeAlerts, getPromisesDueToday, listCustomerBalances } from "@/lib/data/collections";
 import { getTallyStatus } from "@/lib/data/tally";
+import { ActionList } from "@/components/intel/action-list";
+import { getNextActions, type NextAction } from "@/lib/data/intelligence";
+import type { Translate } from "@/i18n/config";
 import { isStale } from "@/lib/relative-time";
 import { daysBetweenIso, formatDay, formatINR, formatINRCompact } from "@/lib/format";
 
@@ -35,6 +38,17 @@ function Row({ href, title, note, noteClass = "text-text-muted", right }: {
   );
 }
 
+/** AI-07: the top next-best actions, linking to the full list with evidence. */
+function NextActionsCard({ actions, t }: { actions: NextAction[]; t: Translate }) {
+  if (actions.length === 0) return null;
+  return (
+    <Card className="flex flex-col gap-xs">
+      <CardHeader title={t("intel.insights.title")} action={<Link href="/reports/insights" className="text-label-md text-info hover:underline">{t("intel.insights.seeAll")}</Link>} />
+      <ActionList actions={actions} t={t} compact />
+    </Card>
+  );
+}
+
 function Empty({ text }: { text: string }) {
   return <p className="py-md text-center text-body-sm text-text-muted">{text}</p>;
 }
@@ -46,19 +60,18 @@ export default async function TodayPage() {
     return (
       <>
         <h1 className="text-headline-lg">{t("nav.today")}</h1>
-        <Card>
-          <p className="text-body-sm text-text-muted">{t("placeholder.body")}</p>
-        </Card>
+        <NextActionsCard actions={await getNextActions(session, 5)} t={t} />
       </>
     );
   }
 
-  const [s, overdueCustomers, promises, msme, tally] = await Promise.all([
+  const [s, overdueCustomers, promises, msme, tally, actions] = await Promise.all([
     getCollectionsSummary(session),
     listCustomerBalances(session, { view: "overdue", withBalanceOnly: true }),
     getPromisesDueToday(session),
     getMsmeAlerts(session),
     getTallyStatus(session),
+    getNextActions(session, 5),
   ]);
   const top = overdueCustomers.slice(0, 5);
   const promisesTotal = promises.reduce((sum, p) => sum + p.amount, 0);
@@ -134,6 +147,8 @@ export default async function TodayPage() {
           {t("today.brokenPromises", { count: s.brokenPromises })}
         </Link>
       )}
+
+      <NextActionsCard actions={actions} t={t} />
 
       <Card className="flex flex-col gap-md">
         <h2 className="text-title-md">{t("today.ageingTitle", { total: formatINRCompact(s.outstanding) })}</h2>

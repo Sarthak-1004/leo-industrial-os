@@ -4,7 +4,7 @@
  * enforced by the client on every request as a second guard.
  */
 
-const escape = (value: string) =>
+export const escape = (value: string) =>
   value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 export function assertReadOnly(xml: string): void {

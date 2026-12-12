@@ -12,7 +12,10 @@ import { getTranslator } from "@/i18n/server";
 import { can, getSession } from "@/lib/auth/session";
 import { listMembers } from "@/lib/data/collections";
 import { listDispatches } from "@/lib/data/inventory";
+import { getWritebackFor } from "@/lib/data/intelligence";
 import { listLocations } from "@/lib/data/operate";
+import { getTallyStatus } from "@/lib/data/tally";
+import { SendToTally } from "../../../settings/tally/writeback/writeback-controls";
 import { getOrder, listCustomerOptions, listItems, type OrderStatus } from "@/lib/data/sales";
 import { formatDate, formatDay, formatINR, formatNumber, todayIso } from "@/lib/format";
 import { totalsLabels } from "../../quotations/totals-labels";
@@ -37,6 +40,10 @@ async function Content({ params }: PageProps<"/sales/orders/[id]">) {
   const [o, members, dispatches, godowns] = await Promise.all([getOrder(session, id), listMembers(session), listDispatches(session, id), listLocations(session)]);
   if (!o) notFound();
   const name = new Map(members.map((x) => [x.userId, x.name]));
+  // TALLY-10: a confirmed order can be queued for posting into Tally as a sales order.
+  const canTally = can(session, "orders.edit") && !["draft", "cancelled"].includes(o.status);
+  const tally = canTally ? await getTallyStatus(session) : null;
+  const tallyState = tally?.enabled ? await getWritebackFor(session, "sales_order", o.id) : null;
   const stepIndex = STEPS.indexOf(o.status);
   const editable = o.status === "draft" && can(session, "orders.create");
   const [customers, items] = editable ? await Promise.all([listCustomerOptions(session), listItems(session)]) : [[], []];
@@ -133,6 +140,12 @@ async function Content({ params }: PageProps<"/sales/orders/[id]">) {
                 godownLabel={m.batches.godown}
                 labels={m.dispatch}
               />
+            </Card>
+          )}
+          {tally?.enabled && (
+            <Card className="flex items-center justify-between gap-sm">
+              <span className="text-label-lg">{t("writeback.title")}</span>
+              {tallyState ? <Badge tone="info">{t(`writeback.status.${tallyState}`)}</Badge> : <SendToTally kind="sales_order" sourceId={o.id} back={`/sales/orders/${o.id}`} labels={m.writeback} />}
             </Card>
           )}
           {o.status !== "draft" && (

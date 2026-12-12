@@ -57,6 +57,7 @@ async function TallyContent() {
           <Icon name="lock" className="text-[16px]" />
           {t("tally.readOnly")}
         </p>
+        <Link href="/settings/tally/writeback" className="w-fit text-label-md text-info hover:underline">{t("writeback.title")} →</Link>
       </header>
 
       <ol className="grid grid-cols-2 gap-sm lg:grid-cols-4">
