@@ -171,3 +171,74 @@ export const CONSENT_REPLY: Record<"opted_out" | "opted_in", Record<Lang, string
   },
 };
 export const consentReply = (action: "opted_out" | "opted_in", lang: Lang, company: string) => fill(CONSENT_REPLY[action][lang] ?? CONSENT_REPLY[action].en, { company });
+
+// ---------------------------------------------------------------------------
+// Capture replies (WA-03/04): the draft is shown back; nothing is saved until Confirm.
+// ---------------------------------------------------------------------------
+const C: Record<Lang, Record<string, string>> = {
+  en: {
+    enquiry: "New enquiry draft: {who}{what}. Follow-up {date}.",
+    promise: "Payment promise draft: {who} – {amount} by {date}.",
+    note: "Note draft for {who}: {what}",
+    unknown: "I could not tell what this is. Review it on Leo.",
+    choose: "Which customer? Choose on Leo.",
+    edit: "Edit on Leo: {link}",
+    confirm: "Confirm",
+    discard: "Discard",
+    saved: "Saved on Leo.",
+    discarded: "Discarded.",
+    failed: "Could not save: {error}. Edit on Leo: {link}",
+    noAccess: "Your role cannot record enquiries or payments.",
+    voiceOff: "Voice notes are not enabled yet. Please type or forward the message.",
+    voiceFailed: "I could not understand the voice note. Please type it.",
+  },
+  gu: {
+    enquiry: "નવી પૂછપરછનો ડ્રાફ્ટ: {who}{what}. ફોલો-અપ {date}.",
+    promise: "ચૂકવણી વચનનો ડ્રાફ્ટ: {who} – {date} સુધી {amount}.",
+    note: "{who} માટે નોંધનો ડ્રાફ્ટ: {what}",
+    unknown: "આ શું છે તે સમજાયું નહીં. Leo પર તપાસો.",
+    choose: "કયો ગ્રાહક? Leo પર પસંદ કરો.",
+    edit: "Leo પર બદલો: {link}",
+    confirm: "પાકું કરો",
+    discard: "રદ કરો",
+    saved: "Leo માં સાચવ્યું.",
+    discarded: "રદ કર્યું.",
+    failed: "સાચવી ન શકાયું: {error}. Leo પર બદલો: {link}",
+    noAccess: "તમારી ભૂમિકામાં પૂછપરછ કે ચૂકવણી નોંધવાની મંજૂરી નથી.",
+    voiceOff: "વૉઇસ નોંધ હજુ ચાલુ નથી. કૃપા કરી લખો અથવા સંદેશ ફોરવર્ડ કરો.",
+    voiceFailed: "વૉઇસ નોંધ સમજાઈ નહીં. કૃપા કરી લખો.",
+  },
+  hi: {
+    enquiry: "नई पूछताछ का ड्राफ़्ट: {who}{what}. फ़ॉलो-अप {date}.",
+    promise: "भुगतान वादे का ड्राफ़्ट: {who} – {date} तक {amount}.",
+    note: "{who} के लिए नोट का ड्राफ़्ट: {what}",
+    unknown: "यह क्या है, समझ नहीं आया. Leo पर जाँचें.",
+    choose: "कौन सा ग्राहक? Leo पर चुनें.",
+    edit: "Leo पर बदलें: {link}",
+    confirm: "पक्का करें",
+    discard: "रद्द करें",
+    saved: "Leo में सहेजा.",
+    discarded: "रद्द किया.",
+    failed: "सहेजा नहीं जा सका: {error}. Leo पर बदलें: {link}",
+    noAccess: "आपकी भूमिका में पूछताछ या भुगतान दर्ज करने की अनुमति नहीं है.",
+    voiceOff: "वॉइस नोट अभी चालू नहीं हैं. कृपया लिखें या संदेश फ़ॉरवर्ड करें.",
+    voiceFailed: "वॉइस नोट समझ नहीं आया. कृपया लिखें.",
+  },
+};
+
+export const captureText = (lang: Lang, key: string, vars: Record<string, string | number> = {}) => fill((C[lang] ?? C.en)[key] ?? C.en[key], vars);
+
+export function captureSummary(lang: Lang, plan: { kind: string; extracted: Record<string, unknown>; customerId: string | null; candidates: { name: string }[] }, customerName: string | null): string {
+  const x = plan.extracted;
+  const who = customerName ?? String(x.customer_name ?? "?");
+  const lines = (x.lines as { description: string; qty: number | null; unit: string | null }[] | undefined) ?? [];
+  const what = lines.length ? `, ${lines.map((l) => `${l.description}${l.qty ? ` ${l.qty} ${l.unit ?? ""}` : ""}`).join(", ")}` : x.requirement ? `, ${x.requirement}` : "";
+  const date = String(x.follow_up_date ?? x.promise_date ?? "—").split("-").reverse().join("-");
+  const parts = [
+    plan.kind === "unknown"
+      ? captureText(lang, "unknown")
+      : captureText(lang, plan.kind, { who, what: plan.kind === "note" ? String(x.note ?? "") : what, date, amount: x.promise_amount_paise ? formatINR(Number(x.promise_amount_paise)) : "?" }),
+  ];
+  if (!plan.customerId && plan.kind !== "enquiry" && plan.kind !== "unknown") parts.push(captureText(lang, "choose"));
+  return parts.join("\n");
+}

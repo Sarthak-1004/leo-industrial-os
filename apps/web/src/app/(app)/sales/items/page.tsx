@@ -27,7 +27,7 @@ async function Content() {
       <div className="flex flex-wrap items-center justify-between gap-md">
         <h1 className="text-headline-lg">{t("sales.tabs.items")}</h1>
       </div>
-      <ItemForm labels={m.sales.items} cancel={t("common.cancel")} />
+      <ItemForm labels={{ ...m.sales.items, category: t("inventory.category"), minStock: t("inventory.minStock", { unit: "" }).replace(" ()", "") }} cancel={t("common.cancel")} />
       {items.length === 0 ? (
         <Card className="py-xl text-center text-body-sm text-text-muted">{t("sales.items.empty")}</Card>
       ) : (
@@ -40,7 +40,7 @@ async function Content() {
               </span>
               <span className="text-body-sm text-text-muted">{i.unit} · {i.gstRate}%</span>
               <span className="w-28 text-right text-body-sm tabular-nums">{i.defaultRate !== null ? formatINR(i.defaultRate) : "—"}</span>
-              <ItemForm item={i} labels={m.sales.items} cancel={t("common.cancel")} editLabel={t("customer360.edit")} />
+              <ItemForm item={i} labels={{ ...m.sales.items, category: t("inventory.category"), minStock: t("inventory.minStock", { unit: i.unit }) }} cancel={t("common.cancel")} editLabel={t("customer360.edit")} />
             </li>
           ))}
         </ul>

@@ -104,6 +104,15 @@ export async function AppShell({ children }: { children: ReactNode }) {
             <span className="hidden lg:inline-flex">
               <LanguageSwitcher current={locale} ariaLabel={t("topbar.language")} />
             </span>
+            {(can(session, "enquiries.create") || can(session, "receivables.edit")) && (
+              <Link
+                href="/capture"
+                aria-label={t("capture.title")}
+                className="hidden h-9 w-9 items-center justify-center rounded-md border border-border bg-surface text-on-surface-subtle hover:bg-surface-subtle lg:inline-flex"
+              >
+                <Icon name="auto_awesome" className="text-[18px]" />
+              </Link>
+            )}
             <Link
               href="/notifications"
               aria-label={t("notifications.bell", { count: unread })}
@@ -134,13 +143,15 @@ export async function AppShell({ children }: { children: ReactNode }) {
       </div>
 
       {/* Mobile-only: voice note button and bottom navigation */}
-      <button
-        type="button"
-        aria-label={t("topbar.voiceNote")}
-        className="fixed bottom-20 right-4 z-20 flex h-14 w-14 items-center justify-center rounded-full bg-kesarix-orange text-on-kesarix-orange shadow-lg lg:hidden"
-      >
-        <Icon name="mic" className="text-[26px]" />
-      </button>
+      {(can(session, "enquiries.create") || can(session, "receivables.edit")) && (
+        <Link
+          href="/capture?voice=1"
+          aria-label={t("topbar.voiceNote")}
+          className="fixed bottom-20 right-4 z-20 flex h-14 w-14 items-center justify-center rounded-full bg-kesarix-orange text-on-kesarix-orange shadow-lg lg:hidden"
+        >
+          <Icon name="mic" className="text-[26px]" />
+        </Link>
+      )}
       <BottomNav items={bottomItems} ariaLabel={t("nav.bottomNavigation")} />
     </div>
   );

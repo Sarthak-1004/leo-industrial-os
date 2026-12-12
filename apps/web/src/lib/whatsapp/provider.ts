@@ -22,6 +22,10 @@ export interface WhatsAppProvider {
   sendTemplate(message: TemplateSend): Promise<SendResult>;
   /** Free-form text, only allowed within 24 h of the recipient's last message. */
   sendText(from: string, to: string, text: string): Promise<SendResult>;
+  /** Text with up to three reply buttons (WA-04). */
+  sendButtons(from: string, to: string, text: string, buttons: { id: string; title: string }[]): Promise<SendResult>;
+  /** Downloads an inbound media file (voice notes). */
+  downloadMedia(mediaId: string): Promise<Blob>;
 }
 
 /** Meta error codes that will not succeed on retry (re-engagement window, bad template, blocked). */
@@ -72,6 +76,29 @@ export class MetaCloudProvider implements WhatsAppProvider {
   sendText(from: string, to: string, text: string) {
     return this.post(from, { to, type: "text", text: { preview_url: true, body: text.slice(0, 4096) } });
   }
+
+  sendButtons(from: string, to: string, text: string, buttons: { id: string; title: string }[]) {
+    return this.post(from, {
+      to,
+      type: "interactive",
+      interactive: {
+        type: "button",
+        body: { text: text.slice(0, 1024) },
+        action: { buttons: buttons.slice(0, 3).map((b) => ({ type: "reply", reply: { id: b.id.slice(0, 256), title: b.title.slice(0, 20) } })) },
+      },
+    });
+  }
+
+  async downloadMedia(mediaId: string): Promise<Blob> {
+    const auth = { Authorization: `Bearer ${this.token}` };
+    const meta = await this.fetchImpl(`https://graph.facebook.com/${this.version}/${encodeURIComponent(mediaId)}`, { headers: auth, signal: AbortSignal.timeout(20_000) });
+    const info = (await meta.json().catch(() => ({}))) as { url?: string; file_size?: number };
+    if (!meta.ok || !info.url) throw new ProviderError(`media ${mediaId} not available`, true);
+    if ((info.file_size ?? 0) > 5 * 1024 * 1024) throw new ProviderError("voice note too large", true);
+    const file = await this.fetchImpl(info.url, { headers: auth, signal: AbortSignal.timeout(30_000) });
+    if (!file.ok) throw new ProviderError(`media download ${file.status}`, false);
+    return file.blob();
+  }
 }
 
 export class LogProvider implements WhatsAppProvider {
@@ -84,6 +111,12 @@ export class LogProvider implements WhatsAppProvider {
     this.sent.push({ from, to, text });
     console.info(`[whatsapp:log] ${from} → ${to}: ${text}`);
     return { providerMessageId: `log.${randomUUID()}` };
+  }
+  async sendButtons(from: string, to: string, text: string, buttons: { id: string; title: string }[]) {
+    return this.sendText(from, to, `${text}\n[${buttons.map((b) => `${b.title}=${b.id}`).join(" | ")}]`);
+  }
+  async downloadMedia(mediaId: string): Promise<Blob> {
+    throw new ProviderError(`log provider cannot download media ${mediaId}`, true);
   }
 }
 

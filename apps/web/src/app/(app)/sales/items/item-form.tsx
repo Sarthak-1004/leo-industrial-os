@@ -8,7 +8,7 @@ import type { FormState } from "@/lib/auth/actions";
 import type { Item } from "@/lib/data/sales";
 import { saveItem } from "@/lib/sales/actions";
 
-export function ItemForm({ item, labels, cancel, editLabel }: { item?: Item; labels: Messages["sales"]["items"]; cancel: string; editLabel?: string }) {
+export function ItemForm({ item, labels, cancel, editLabel }: { item?: Item; labels: Messages["sales"]["items"] & { category?: string; minStock?: string }; cancel: string; editLabel?: string }) {
   const [open, setOpen] = useState(false);
   if (!open) {
     return <Button icon={item ? "edit" : "add"} variant={item ? "ghost" : "primary"} onClick={() => setOpen(true)}>{item ? (editLabel ?? "") : labels.new}</Button>;
@@ -16,7 +16,7 @@ export function ItemForm({ item, labels, cancel, editLabel }: { item?: Item; lab
   return <Form item={item} labels={labels} cancel={cancel} onDone={() => setOpen(false)} />;
 }
 
-function Form({ item, labels, cancel, onDone }: { item?: Item; labels: Messages["sales"]["items"]; cancel: string; onDone: () => void }) {
+function Form({ item, labels, cancel, onDone }: { item?: Item; labels: Messages["sales"]["items"] & { category?: string; minStock?: string }; cancel: string; onDone: () => void }) {
   const [state, action, pending] = useActionState(async (prev: FormState, f: FormData) => {
     const r = await saveItem(prev, f);
     if (r.ok) onDone();
@@ -36,7 +36,9 @@ function Form({ item, labels, cancel, onDone }: { item?: Item; labels: Messages[
         </select>
       </Field>
       <Field label={labels.rate} name="rate" inputMode="decimal" defaultValue={v("rate", item?.defaultRate !== null && item?.defaultRate !== undefined ? String(item.defaultRate / 100) : "")} error={state.fieldErrors?.rate} />
-      <div className="flex items-end gap-sm md:col-span-5">
+      <Field label={labels.category ?? "Category"} name="category" defaultValue={v("category", item?.category ?? "")} maxLength={80} />
+      <Field label={labels.minStock ?? "Min stock"} name="minStock" inputMode="decimal" defaultValue={v("minStock", item?.minStock !== null && item?.minStock !== undefined ? String(item.minStock) : "")} />
+      <div className="flex items-end gap-sm md:col-span-4">
         <Button type="submit" variant="primary" disabled={pending}>{labels.save}</Button>
         {item && <Button type="submit" name="archived" value="true" variant="ghost" disabled={pending}>{labels.archive}</Button>}
         <Button variant="ghost" onClick={onDone}>{cancel}</Button>

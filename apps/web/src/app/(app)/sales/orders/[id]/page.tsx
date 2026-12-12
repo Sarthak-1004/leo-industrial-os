@@ -11,10 +11,12 @@ import { PageSkeleton } from "@/components/ui/page-skeleton";
 import { getTranslator } from "@/i18n/server";
 import { can, getSession } from "@/lib/auth/session";
 import { listMembers } from "@/lib/data/collections";
+import { listDispatches } from "@/lib/data/inventory";
 import { getOrder, listCustomerOptions, listItems, type OrderStatus } from "@/lib/data/sales";
-import { formatDate, formatDay, formatINR, formatNumber } from "@/lib/format";
+import { formatDate, formatDay, formatINR, formatNumber, todayIso } from "@/lib/format";
 import { totalsLabels } from "../../quotations/totals-labels";
 import { OrderForm } from "../order-form";
+import { DispatchForm, ReverseDispatch, ShareOrderLink } from "./dispatch-controls";
 import { OrderControls } from "./order-controls";
 
 export const metadata = { title: "Order" };
@@ -31,7 +33,7 @@ export default function OrderPage(props: PageProps<"/sales/orders/[id]">) {
 async function Content({ params }: PageProps<"/sales/orders/[id]">) {
   const [{ t, m }, session, { id }] = await Promise.all([getTranslator(), getSession(), params]);
   if (!can(session, "orders.view")) return <NoAccess message={t("common.noAccess")} />;
-  const [o, members] = await Promise.all([getOrder(session, id), listMembers(session)]);
+  const [o, members, dispatches] = await Promise.all([getOrder(session, id), listMembers(session), listDispatches(session, id)]);
   if (!o) notFound();
   const name = new Map(members.map((x) => [x.userId, x.name]));
   const stepIndex = STEPS.indexOf(o.status);
@@ -108,7 +110,6 @@ async function Content({ params }: PageProps<"/sales/orders/[id]">) {
                 </tbody>
               </table>
             </div>
-            <p className="text-label-md text-text-muted">{t("sales.orders.dispatchSoon")}</p>
             <div className="ml-auto w-full max-w-sm"><TotalsBlock totals={o.totals} labels={totalsLabels(m)} /></div>
           </Card>
           <Card className="grid gap-md text-body-sm sm:grid-cols-2">
@@ -119,6 +120,44 @@ async function Content({ params }: PageProps<"/sales/orders/[id]">) {
           </Card>
         </div>
         <div className="flex flex-col gap-md">
+          {can(session, "orders.edit") && ["confirmed", "in_progress", "partially_dispatched"].includes(o.status) && (
+            <Card className="flex flex-col gap-sm">
+              <CardHeader title={t("dispatch.title")} />
+              <DispatchForm
+                orderId={o.id}
+                lines={o.lines.map((l) => ({ id: l.id, description: l.description, qty: l.qty, dispatched: l.dispatchedQty ?? 0, unit: l.unit }))}
+                today={todayIso(session.tenant.timezone)}
+                canOverride={can(session, "orders.create")}
+                labels={m.dispatch}
+              />
+            </Card>
+          )}
+          {o.status !== "draft" && (
+            <ShareOrderLink orderId={o.id} labels={m.dispatch} copy={{ copy: t("reminders.copyLink"), copied: t("reminders.copied"), whatsapp: t("customer360.whatsapp") }} />
+          )}
+          <Card className="flex flex-col gap-sm">
+            <CardHeader title={t("dispatch.list")} />
+            {dispatches.length === 0 ? <p className="text-body-sm text-text-muted">{t("dispatch.none")}</p> : (
+              <ul className="flex flex-col gap-sm">
+                {dispatches.map((d) => (
+                  <li key={d.id} className={`rounded-md border border-border p-sm text-body-sm ${d.reversed ? "opacity-60" : ""}`}>
+                    <p className="flex items-center justify-between gap-sm font-medium">
+                      <span className="font-mono">{d.number}</span>
+                      <span className="text-label-md text-text-muted">{formatDay(d.date)}</span>
+                    </p>
+                    {d.reversed && <Badge tone="neutral">{t("dispatch.reversed")}</Badge>}
+                    <dl className="mt-xs grid grid-cols-2 gap-x-sm text-label-md">
+                      {d.transporter && <><dt className="text-text-muted">{t("dispatch.transporter")}</dt><dd>{d.transporter}</dd></>}
+                      {d.lrNumber && <><dt className="text-text-muted">{t("dispatch.lr")}</dt><dd className="font-mono">{d.lrNumber}</dd></>}
+                      {d.vehicleNo && <><dt className="text-text-muted">{t("dispatch.vehicle")}</dt><dd className="font-mono">{d.vehicleNo}</dd></>}
+                      {d.ewayBillNo && <><dt className="text-text-muted">{t("dispatch.eway")}</dt><dd className="font-mono">{d.ewayBillNo}</dd></>}
+                    </dl>
+                    {!d.reversed && can(session, "orders.create") && <ReverseDispatch orderId={o.id} dispatchId={d.id} labels={m.dispatch} />}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
           {can(session, o.status === "draft" ? "orders.create" : "orders.edit") && (
             <OrderControls orderId={o.id} status={o.status} customerName={o.customerName} labels={m.sales.orders} statusLabels={m.sales.orderStatus} />
           )}

@@ -87,7 +87,12 @@ export async function saveItem(_prev: FormState, f: FormData): Promise<FormState
   const { error } = await supabase.rpc("save_item", {
     p_tenant: session.tenant.id,
     p_item: UUID.test(id) ? id : null,
-    p: { name: str(f, "name"), sku: str(f, "sku"), unit: str(f, "unit") || "kg", hsn, gst_rate: Number(str(f, "gst") || 18), default_rate_paise: ratePaise, archived: f.get("archived") === "true" },
+    p: {
+      name: str(f, "name"), sku: str(f, "sku"), unit: str(f, "unit") || "kg", hsn, gst_rate: Number(str(f, "gst") || 18), default_rate_paise: ratePaise,
+      category: str(f, "category") || null,
+      min_stock: str(f, "minStock") && Number(str(f, "minStock")) >= 0 ? Number(str(f, "minStock")) : null,
+      archived: f.get("archived") === "true",
+    },
   });
   if (error) return keep(f, await fail(error.message.includes("items_sku_key") ? "forms.errors.duplicateCode" : salesErrorKey(error.message)));
   revalidatePath("/sales/items");

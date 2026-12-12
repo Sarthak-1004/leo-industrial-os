@@ -79,9 +79,40 @@ describe("worker end to end", () => {
   it("a send failure is retried, not lost", async () => {
     const id = await owner<string>("queue_reminder", { p_customer: customer, p_contact: null, p_tone: "firm", p_language: null, p_receivables: null, p_send_at: null });
     await sql("update messages set send_after = now() where id = $1", [id]);
-    deps.provider = { name: "broken", sendTemplate: async () => { throw new Error("network down"); }, sendText: async () => ({ providerMessageId: "x" }) };
+    deps.provider = { name: "broken", sendTemplate: async () => { throw new Error("network down"); }, sendText: async () => ({ providerMessageId: "x" }), sendButtons: async () => ({ providerMessageId: "x" }), downloadMedia: async () => new Blob() };
     expect(await runWorker(deps)).toMatchObject({ sent: 0, failed: 1 });
     const [m] = await sql("select status, attempts from messages where id = $1", [id]);
     expect(m).toMatchObject({ status: "queued", attempts: 1 });
+  });
+
+  it("forward-to-capture: a forwarded message becomes a draft; Confirm creates the enquiry as that user", async () => {
+    deps.extractor = {
+      provider: "fake",
+      extract: async () => ({
+        extraction: { kind: "enquiry", customer_name: "Patel Chemicals", customer_phone: null, requirement: "Sulphuric acid 10 MT", items: [{ name: "Sulphuric acid", qty: 10, unit: "MT" }], expected_value_rupees: null, follow_up_date: null, promise_date: null, promise_amount_rupees: null, note: null, confidence: 0.9 },
+        provider: "fake", model: "claude-opus-5-5", latencyMs: 5, inputTokens: 10, outputTokens: 5, status: "ok", error: null,
+      }),
+    };
+    await webhook("9999", { messages: [{ from: "919825041820", id: "wamid.f1", type: "text", context: { forwarded: true }, text: { body: "Bhai 10 MT sulphuric acid joie che Friday sudhi" } }] });
+    const [draft] = await sql("select id, status, customer_id, channel from capture_drafts");
+    expect(draft).toMatchObject({ status: "pending", customer_id: customer, channel: "whatsapp" });
+    expect(await sql("select id from enquiries")).toEqual([]);
+    expect(provider.sent.at(-1)!.text).toContain(`cap:yes:${draft.id}`);
+
+    await webhook("9999", { messages: [{ from: "919825041820", id: "wamid.f2", type: "interactive", interactive: { button_reply: { id: `cap:yes:${draft.id}`, title: "Confirm" } } }] });
+    const [e] = await sql("select requirement, created_by from enquiries");
+    expect(e).toMatchObject({ requirement: "Sulphuric acid 10 MT", created_by: OWNER });
+    expect(provider.sent.at(-1)!.text).toBe("Saved on Leo.");
+  });
+
+  it("voice notes are transcribed and captured; without speech-to-text the user is told", async () => {
+    await webhook("9999", { messages: [{ from: "919825041820", id: "wamid.v1", type: "audio", audio: { id: "media-1" } }] });
+    expect(provider.sent.at(-1)!.text).toContain("Voice notes are not enabled");
+    deps.transcribe = async () => "Patel Chemicals will pay 1.5 lakh on Monday";
+    deps.provider = Object.assign(provider, { downloadMedia: async () => new Blob(["x"]) });
+    deps.extractor = { provider: "fake", extract: async () => ({ extraction: { kind: "promise", customer_name: "Patel Chemicals", customer_phone: null, requirement: null, items: [], expected_value_rupees: null, follow_up_date: null, promise_date: "2099-01-05", promise_amount_rupees: 150000, note: null, confidence: 0.9 }, provider: "fake", model: "m", latencyMs: 1, inputTokens: 1, outputTokens: 1, status: "ok", error: null }) };
+    await webhook("9999", { messages: [{ from: "919825041820", id: "wamid.v2", type: "audio", audio: { id: "media-2" } }] });
+    const [d] = await sql("select channel, kind, source_text from capture_drafts");
+    expect(d).toMatchObject({ channel: "voice", kind: "promise", source_text: "Patel Chemicals will pay 1.5 lakh on Monday" });
   });
 });

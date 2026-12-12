@@ -16,7 +16,8 @@ export type TemplateKey =
   | "payment_reminder_firm"
   | "payment_reminder_msme"
   | "owner_digest"
-  | "accounts_digest";
+  | "accounts_digest"
+  | "dispatch_update";
 
 type Template = { params: string[]; body: Record<Lang, string> };
 
@@ -51,6 +52,14 @@ export const TEMPLATES: Record<TemplateKey, Template> = {
       en: "Good morning. Leo summary for {{1}}, {{2}}. Collected yesterday: {{3}}. Outstanding: {{4}}. Overdue: {{5}} across {{6}} accounts. Promises due today: {{7}}. Top overdue: {{8}}. 43B(h) at risk: {{9}}. Details: {{10}}",
       gu: "સુપ્રભાત. {{1}} માટે Leo સારાંશ, {{2}}. ગઈકાલે વસૂલ: {{3}}. કુલ બાકી: {{4}}. મુદત વીતેલ: {{5}}, {{6}} ખાતામાં. આજે ચૂકવણીના વચનો: {{7}}. સૌથી વધુ બાકી: {{8}}. 43B(h) જોખમ: {{9}}. વિગત: {{10}}",
       hi: "सुप्रभात. {{1}} के लिए Leo सारांश, {{2}}. कल वसूली: {{3}}. कुल बकाया: {{4}}. अतिदेय: {{5}}, {{6}} खातों में. आज के भुगतान वादे: {{7}}. सबसे अधिक बकाया: {{8}}. 43B(h) जोखिम: {{9}}. विवरण: {{10}}",
+    },
+  },
+  dispatch_update: {
+    params: ["customer", "order_number", "company", "items", "transporter", "lr_number", "vehicle_no", "link"],
+    body: {
+      en: "Namaste {{1}}, your order {{2}} from {{3}} has been dispatched: {{4}}. Transporter: {{5}}, LR: {{6}}, vehicle: {{7}}. Track your order: {{8}}",
+      gu: "નમસ્તે {{1}}, {{3}} તરફથી તમારો ઓર્ડર {{2}} રવાના થયો છે: {{4}}. ટ્રાન્સપોર્ટર: {{5}}, LR: {{6}}, વાહન: {{7}}. ઓર્ડર જુઓ: {{8}}",
+      hi: "नमस्ते {{1}}, {{3}} से आपका ऑर्डर {{2}} रवाना हो गया है: {{4}}. ट्रांसपोर्टर: {{5}}, LR: {{6}}, वाहन: {{7}}. ऑर्डर देखें: {{8}}",
     },
   },
   accounts_digest: {
@@ -92,6 +101,11 @@ export function paramValues(params: Record<string, unknown>, extras: { link?: st
     msme: formatINRCompact(summary?.msme_at_risk_paise ?? 0),
     top: top.length ? top.map((c) => `${c.name} ${formatINRCompact(c.overdue_paise)} (${c.days}d)`).join("; ") : "—",
     app_link: extras.appUrl ?? "",
+    order_number: String(params.order_number ?? ""),
+    items: String(params.items ?? ""),
+    transporter: String(params.transporter ?? "—"),
+    lr_number: String(params.lr_number ?? "—"),
+    vehicle_no: String(params.vehicle_no ?? "—"),
   };
   return Object.fromEntries(Object.entries(values).map(([k, v]) => [k, clean(v) || "—"]));
 }

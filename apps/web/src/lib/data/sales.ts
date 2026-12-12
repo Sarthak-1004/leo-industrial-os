@@ -5,7 +5,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 /** Read side of sales: items, enquiries, quotations, orders. RLS decides visibility. */
 
-export type Item = { id: string; sku: string | null; name: string; unit: string; hsn: string | null; gstRate: number; defaultRate: number | null; archived: boolean };
+export type Item = { id: string; sku: string | null; name: string; unit: string; hsn: string | null; gstRate: number; defaultRate: number | null; archived: boolean; category?: string | null; minStock?: number | null };
 
 export type Stage = "new" | "contacted" | "qualified" | "quotation_sent" | "negotiation" | "won" | "lost" | "on_hold";
 export const OPEN_STAGES: Stage[] = ["new", "contacted", "qualified", "quotation_sent", "negotiation"];
@@ -141,6 +141,8 @@ export async function listItems(session: Session, includeArchived = false): Prom
     gstRate: n(r.gst_rate),
     defaultRate: r.default_rate_paise === null ? null : n(r.default_rate_paise),
     archived: r.archived_at !== null,
+    category: s(r.category),
+    minStock: r.min_stock === null || r.min_stock === undefined ? null : n(r.min_stock),
   }));
 }
 

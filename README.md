@@ -55,6 +55,8 @@ The first person to sign in creates a company on `/onboarding` and becomes its o
 - **Balances are derived**, never stored: `receivable_balances` and `customer_balances` are views over invoices and receipt allocations. Receipts, allocations and follow-up history are append-only; mistakes are corrected by cancelling (with a reason), which keeps the record.
 - **Tally is the source of truth once connected** (PRD 10.3): Tally bills carry Tally's pending amount; receipts recorded in Leo stay provisional until matched to a Tally receipt, then stop counting so nothing is counted twice. The connector authenticates with a per-company key (only its SHA-256 is stored) through `/api/connector/v1/*`.
 - **Sales documents**: totals and GST (CGST+SGST within the state, IGST across states) are computed only in the database; a sent quotation version is frozen and revising creates a new version. Document numbers are per company and financial year (`QT/2026-27/0001`), generated with a row lock so concurrent users never collide.
+- **Stock** is an append-only ledger in each item's base unit (`stock_movements`); on-hand is derived. Every posting locks the item row, so concurrent issues cannot drive stock negative unless the company allows it.
+- **AI never writes records** (PRD AI-01): Claude (`claude-opus-5-5`, structured outputs, server-side refusal fallback) turns a message into a *draft*; confirming it runs the normal permission-checked functions as the confirming person — on the web or through the staff bot's Confirm button. Every AI call is logged without message text (`ai_requests`). Voice notes are transcribed and the audio is discarded.
 - **Demo mode** reads sample data from `src/lib/data/demo.ts` through the same functions as the live app (`src/lib/data/collections.ts`).
 
 ## Build phases
@@ -67,6 +69,6 @@ The first person to sign in creates a company on `/onboarding` and becomes its o
 | 3 | Tally connector: read-only agent, key pairing, company lock, mapping preview, incremental sync, provisional-receipt matching, sync health | **Done** (validate against a real TallyPrime in the pilot) |
 | 4 | WhatsApp reminders (manual, bulk, automatic with review), consent and STOP, statement + UPI pay links, daily digests, staff bot, notifications, cost tracking → **R0** | **Done** (needs Meta templates approved to send live) |
 | 5 | Sales: items, enquiry pipeline with follow-up rules, versioned quotations with server-side GST, price memory, share/print, accept → exactly-one order, credit checks, numbering | **Done** |
-| 6 | Stock, dispatch, AI capture → **R1** | Next |
-| 7 | Operate (R1.1) | |
+| 6 | Stock ledger with units and low-stock alerts, dispatch with partial/over-dispatch rules and reversal, order status links and WhatsApp dispatch messages, AI capture from pasted/forwarded messages and voice notes (drafts confirmed by a person) → **R1** | **Done** (AI needs `ANTHROPIC_API_KEY`; voice needs a speech-to-text provider) |
+| 7 | Operate (R1.1) | Next |
 | 8 | Intelligence (R2) | |

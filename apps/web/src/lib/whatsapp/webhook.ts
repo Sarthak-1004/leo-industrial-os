@@ -8,12 +8,12 @@ export function verifySignature(rawBody: string, header: string | null, appSecre
   return given.length === expected.length && timingSafeEqual(given, expected);
 }
 
-export type InboundMessage = { phoneNumberId: string; from: string; id: string; text: string };
+export type InboundMessage = { phoneNumberId: string; from: string; id: string; text: string; audioId?: string; forwarded?: boolean };
 export type StatusUpdate = { id: string; status: "sent" | "delivered" | "read" | "failed"; error: string | null };
 
 type Value = {
   metadata?: { phone_number_id?: string };
-  messages?: { from?: string; id?: string; type?: string; text?: { body?: string }; button?: { text?: string }; interactive?: { button_reply?: { title?: string; id?: string }; list_reply?: { title?: string; id?: string } } }[];
+  messages?: { from?: string; id?: string; type?: string; text?: { body?: string }; button?: { text?: string }; audio?: { id?: string }; context?: { forwarded?: boolean; frequently_forwarded?: boolean }; interactive?: { button_reply?: { title?: string; id?: string }; list_reply?: { title?: string; id?: string } } }[];
   statuses?: { id?: string; status?: string; errors?: { code?: number; title?: string; message?: string }[] }[];
 };
 
@@ -28,7 +28,16 @@ export function parseWebhook(payload: unknown): { messages: InboundMessage[]; st
       const phoneNumberId = value.metadata?.phone_number_id ?? "";
       for (const m of value.messages ?? []) {
         const text = m.text?.body ?? m.button?.text ?? m.interactive?.button_reply?.id ?? m.interactive?.list_reply?.id ?? "";
-        if (m.from && m.id) messages.push({ phoneNumberId, from: m.from.replace(/\D/g, ""), id: m.id, text: text.slice(0, 2000) });
+        if (m.from && m.id) {
+          messages.push({
+            phoneNumberId,
+            from: m.from.replace(/\D/g, ""),
+            id: m.id,
+            text: text.slice(0, 4000),
+            ...(m.audio?.id ? { audioId: m.audio.id } : {}),
+            ...(m.context?.forwarded || m.context?.frequently_forwarded ? { forwarded: true } : {}),
+          });
+        }
       }
       for (const s of value.statuses ?? []) {
         if (s.id && ["sent", "delivered", "read", "failed"].includes(s.status ?? "")) {
