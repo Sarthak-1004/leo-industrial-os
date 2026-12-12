@@ -1,0 +1,63 @@
+import Link from "next/link";
+import { LanguageSwitcher } from "@/components/shell/language-switcher";
+import { BOTTOM_NAV_ITEMS, SIDEBAR_ITEMS } from "@/components/shell/navigation";
+import { Card } from "@/components/ui/card";
+import { Icon } from "@/components/ui/icon";
+import { getTranslator } from "@/i18n/server";
+import { signOut } from "@/app/login/actions";
+import { can, getSession } from "@/lib/auth/session";
+import { TenantSwitcher } from "@/components/shell/tenant-switcher";
+
+export const metadata = { title: "More" };
+
+export default async function MorePage() {
+  const [{ locale, t }, session] = await Promise.all([getTranslator(), getSession()]);
+  const inBottomNav = new Set(BOTTOM_NAV_ITEMS.map((i) => i.href));
+  const items = SIDEBAR_ITEMS.filter(
+    (i) => !inBottomNav.has(i.href) && (i.href !== "/settings" || can(session, "settings.view")),
+  );
+
+  return (
+    <>
+      <h1 className="text-headline-lg">{t("nav.more")}</h1>
+      <Card className="p-0">
+        <ul className="divide-y divide-border">
+          {items.map((item) => (
+            <li key={item.href}>
+              <Link href={item.href} className="flex min-h-12 items-center gap-md px-md py-sm hover:bg-surface-subtle">
+                <Icon name={item.icon} className="text-[22px] text-text-muted" />
+                <span className="flex-1 text-body-md">{t(item.labelKey)}</span>
+                <Icon name="chevron_right" className="text-[20px] text-text-muted" />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </Card>
+      <Card className="flex items-center justify-between gap-md">
+        <span className="text-body-md">{t("topbar.language")}</span>
+        <LanguageSwitcher current={locale} ariaLabel={t("topbar.language")} />
+      </Card>
+      <Card className="flex flex-col gap-sm">
+        <span className="text-title-md">{session.user.name}</span>
+        <span className="text-body-sm text-text-muted">
+          {session.tenant.name} · {t(`roles.${session.role}`)}
+        </span>
+        {session.memberships.length > 1 && (
+          <div className="rounded-md bg-navy p-sm">
+            <TenantSwitcher
+              current={session.tenant.id}
+              label={t("common.switchCompany")}
+              options={session.memberships.map((m) => ({ id: m.tenantId, name: m.tenantName }))}
+            />
+          </div>
+        )}
+        <form action={signOut}>
+          <button type="submit" className="inline-flex min-h-11 items-center gap-sm text-body-md text-danger-text">
+            <Icon name="logout" className="text-[20px]" />
+            {t("common.signOut")}
+          </button>
+        </form>
+      </Card>
+    </>
+  );
+}

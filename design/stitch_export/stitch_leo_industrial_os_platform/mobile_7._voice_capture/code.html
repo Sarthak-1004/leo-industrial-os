@@ -1,0 +1,208 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Voice Capture — Leo Industrial OS</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'kesarix-orange': '#E85C0D',
+        'on-kesarix-orange': '#111111',
+        'kesarix-orange-hover': '#CD4E00',
+        'kesarix-orange-tint': '#FFEDE7',
+        'kesarix-orange-text': '#7D2C00',
+        'navy': '#1B2333',
+        'on-navy': '#FFFFFF',
+        'navy-hover': '#283041',
+        'navy-muted': '#8991A5',
+        'canvas': '#F7F7F5',
+        'on-canvas': '#1B2333',
+        'surface': '#FFFFFF',
+        'on-surface': '#1B2333',
+        'surface-subtle': '#F1F1EF',
+        'on-surface-subtle': '#454746',
+        'text-muted': '#5D5F5D',
+        'text-subtle': '#5D5F5D',
+        'border': '#E2E3E1',
+        'border-strong': '#C6C7C5',
+        'success': '#1D8756',
+        'success-tint': '#E8F7EF',
+        'success-text': '#005230',
+        'warning': '#A36B03',
+        'warning-tint': '#FFF6E5',
+        'warning-text': '#643F00',
+        'danger': '#C8352E',
+        'danger-tint': '#FFEDEA',
+        'danger-text': '#91070D',
+        'info': '#2B6CB0',
+        'info-tint': '#EAF1FF',
+        'info-text': '#004881',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'md': '8px',
+        'DEFAULT': '10px',
+        'lg': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '16px',
+        'lg': '24px',
+        'xl': '32px',
+        '2xl': '48px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-md': ['28px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['22px', { lineHeight: '28px', letterSpacing: '-0.3px', fontWeight: '600' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '20px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Noto+Sans+Gujarati:wght@400;500;600&amp;family=Source+Code+Pro:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-canvas text-on-canvas font-body antialiased">
+  <div class="min-h-[884px] flex flex-col max-w-[390px] mx-auto relative" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <!-- Top Header -->
+    <header class="h-14 bg-surface border-b border-border px-sm flex items-center justify-between sticky top-0 z-10">
+      <div class="flex items-center gap-xs">
+        <button type="button" aria-label="Close" class="w-12 h-12 flex items-center justify-center rounded-md text-on-surface">
+          <span class="material-symbols-outlined text-[22px]">close</span>
+        </button>
+        <h1 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Voice note</h1>
+      </div>
+      <span data-design-text-token="label-sm" class="font-label text-label-sm px-sm py-xs rounded-full bg-surface-subtle text-text-muted">Gujarati + English</span>
+    </header>
+
+    <main class="flex-1 p-md pb-24 flex flex-col gap-md">
+      <!-- Large Orange Mic + Waveform + Timer -->
+      <section class="bg-surface border border-border rounded-lg p-md flex flex-col items-center gap-md">
+        <div class="flex items-center gap-md">
+          <div class="w-16 h-16 rounded-full bg-kesarix-orange text-on-kesarix-orange flex items-center justify-center">
+            <span class="material-symbols-outlined text-[32px]">mic</span>
+          </div>
+          <div class="flex flex-col gap-xs">
+            <div class="flex items-end gap-1 h-7" aria-hidden="true">
+              <span class="w-1.5 h-3 bg-kesarix-orange rounded-full"></span>
+              <span class="w-1.5 h-6 bg-kesarix-orange rounded-full"></span>
+              <span class="w-1.5 h-4 bg-kesarix-orange rounded-full"></span>
+              <span class="w-1.5 h-7 bg-kesarix-orange rounded-full"></span>
+              <span class="w-1.5 h-5 bg-kesarix-orange rounded-full"></span>
+              <span class="w-1.5 h-3 bg-kesarix-orange rounded-full"></span>
+              <span class="w-1.5 h-6 bg-kesarix-orange rounded-full"></span>
+            </div>
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface font-semibold tabular-nums">00:08 · Listening...</span>
+          </div>
+        </div>
+
+        <div class="w-full bg-canvas border border-border rounded-md p-sm">
+          <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface text-pretty">
+            &#34;Patel Chemicals ne kal 11 vage call karvanu che, 50 drum MEG no rate moklo&#34;
+          </p>
+        </div>
+      </section>
+
+      <!-- AI Draft Card -->
+      <section class="bg-surface border border-border rounded-lg p-md flex flex-col gap-sm">
+        <div class="flex items-center justify-between pb-xs border-b border-border">
+          <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface">AI draft</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm px-sm py-xs rounded-sm bg-info-tint text-info-text">Review &amp; confirm</span>
+        </div>
+
+        <div class="divide-y divide-border text-body-sm">
+          <div class="py-sm flex items-center justify-between">
+            <span class="text-text-muted">Type</span>
+            <div class="flex items-center gap-xs">
+              <span class="font-semibold text-on-surface">Enquiry</span>
+              <span class="w-2 h-2 rounded-full bg-success" title="High confidence"></span>
+            </div>
+          </div>
+          <div class="py-sm flex items-center justify-between">
+            <span class="text-text-muted">Customer</span>
+            <div class="flex items-center gap-xs">
+              <span class="font-semibold text-on-surface">Patel Chemicals ✓</span>
+              <span class="w-2 h-2 rounded-full bg-success" title="Matched in Tally"></span>
+            </div>
+          </div>
+          <div class="py-sm flex items-center justify-between">
+            <span class="text-text-muted">Item</span>
+            <div class="flex items-center gap-xs">
+              <span class="font-semibold text-on-surface">MEG (Mono Ethylene Glycol)</span>
+              <span class="w-2 h-2 rounded-full bg-success"></span>
+            </div>
+          </div>
+          <div class="py-sm flex items-center justify-between">
+            <span class="text-text-muted">Qty</span>
+            <div class="flex items-center gap-xs">
+              <span class="font-semibold text-on-surface tabular-nums">50 drums</span>
+              <span class="w-2 h-2 rounded-full bg-success"></span>
+            </div>
+          </div>
+          <div class="py-sm flex items-center justify-between">
+            <span class="text-text-muted">Follow-up</span>
+            <div class="flex items-center gap-xs">
+              <span class="font-semibold text-on-surface tabular-nums">Tomorrow 11:00 AM</span>
+              <span class="w-2 h-2 rounded-full bg-warning" title="Verify time"></span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <p data-design-text-token="label-md" class="font-label text-label-md text-text-muted text-center">
+        Nothing is saved until you confirm.
+      </p>
+    </main>
+
+    <!-- Sticky Action Buttons -->
+    <footer class="fixed bottom-0 left-0 right-0 max-w-[390px] mx-auto bg-surface border-t border-border p-sm flex items-center gap-sm z-10">
+      <button type="button" class="min-h-[48px] px-md rounded-md bg-surface border border-border text-danger-text">
+        <span data-design-text-token="label-md" class="font-label text-label-md font-semibold">Discard</span>
+      </button>
+      <button type="button" class="min-h-[48px] px-md rounded-md bg-surface border border-border text-on-surface">
+        <span data-design-text-token="label-md" class="font-label text-label-md font-semibold">Edit</span>
+      </button>
+      <button type="button" class="min-h-[48px] flex-1 rounded-md bg-kesarix-orange text-on-kesarix-orange font-semibold">
+        <span data-design-text-token="label-lg" class="font-label text-label-lg font-semibold">Confirm</span>
+      </button>
+    </footer>
+  </div>
+
+
+</body></html>

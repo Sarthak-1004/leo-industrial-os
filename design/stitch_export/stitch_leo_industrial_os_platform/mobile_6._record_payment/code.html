@@ -1,0 +1,187 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Record Payment — Leo Industrial OS</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'kesarix-orange': '#E85C0D',
+        'on-kesarix-orange': '#111111',
+        'kesarix-orange-hover': '#CD4E00',
+        'kesarix-orange-tint': '#FFEDE7',
+        'kesarix-orange-text': '#7D2C00',
+        'navy': '#1B2333',
+        'on-navy': '#FFFFFF',
+        'navy-hover': '#283041',
+        'navy-muted': '#8991A5',
+        'canvas': '#F7F7F5',
+        'on-canvas': '#1B2333',
+        'surface': '#FFFFFF',
+        'on-surface': '#1B2333',
+        'surface-subtle': '#F1F1EF',
+        'on-surface-subtle': '#454746',
+        'text-muted': '#5D5F5D',
+        'text-subtle': '#5D5F5D',
+        'border': '#E2E3E1',
+        'border-strong': '#C6C7C5',
+        'success': '#1D8756',
+        'success-tint': '#E8F7EF',
+        'success-text': '#005230',
+        'warning': '#A36B03',
+        'warning-tint': '#FFF6E5',
+        'warning-text': '#643F00',
+        'danger': '#C8352E',
+        'danger-tint': '#FFEDEA',
+        'danger-text': '#91070D',
+        'info': '#2B6CB0',
+        'info-tint': '#EAF1FF',
+        'info-text': '#004881',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'md': '8px',
+        'DEFAULT': '10px',
+        'lg': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '16px',
+        'lg': '24px',
+        'xl': '32px',
+        '2xl': '48px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-md': ['28px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['22px', { lineHeight: '28px', letterSpacing: '-0.3px', fontWeight: '600' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '20px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Noto+Sans+Gujarati:wght@400;500;600&amp;family=Source+Code+Pro:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-canvas text-on-canvas font-body antialiased">
+  <div class="min-h-[884px] flex flex-col max-w-[390px] mx-auto relative" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <!-- Top Header -->
+    <header class="h-14 bg-surface border-b border-border px-sm flex items-center justify-between sticky top-0 z-10">
+      <div class="flex items-center gap-xs">
+        <button type="button" aria-label="Back" class="w-12 h-12 flex items-center justify-center rounded-md text-on-surface">
+          <span class="material-symbols-outlined text-[22px]">arrow_back</span>
+        </button>
+        <div>
+          <h1 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Record payment</h1>
+          <p data-design-text-token="label-sm" class="font-label text-label-sm text-text-muted">Patel Chemicals, Ankleshwar</p>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1 p-md pb-24 flex flex-col gap-md">
+      <!-- Amount & Date -->
+      <section class="bg-surface border border-border rounded-lg p-md flex flex-col gap-md">
+        <div class="flex flex-col gap-xs">
+          <label for="pay-amount" data-design-text-token="label-md" class="font-label text-label-md text-on-surface font-semibold">Amount received (₹)</label>
+          <input id="pay-amount" type="text" value="2,00,000" class="min-h-[52px] rounded-md border-border-strong bg-surface px-md text-headline-lg font-headline text-on-surface tabular-nums focus:border-kesarix-orange focus:ring-0">
+        </div>
+
+        <div class="flex flex-col gap-xs">
+          <label for="pay-date" data-design-text-token="label-md" class="font-label text-label-md text-on-surface font-semibold">Payment date</label>
+          <input id="pay-date" type="text" value="12-12-2026" class="min-h-[48px] rounded-md border-border-strong bg-surface px-md text-body-md text-on-surface tabular-nums focus:border-kesarix-orange focus:ring-0">
+        </div>
+
+        <!-- Mode Chips -->
+        <div class="flex flex-col gap-xs">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface font-semibold">Payment mode</span>
+          <div class="grid grid-cols-4 gap-xs">
+            <button type="button" class="min-h-[44px] rounded-md bg-surface border border-border text-on-surface"><span class="font-label text-label-md">UPI</span></button>
+            <button type="button" class="min-h-[44px] rounded-md bg-navy text-on-navy"><span class="font-label text-label-sm">NEFT/RTGS</span></button>
+            <button type="button" class="min-h-[44px] rounded-md bg-surface border border-border text-on-surface"><span class="font-label text-label-md">Cheque</span></button>
+            <button type="button" class="min-h-[44px] rounded-md bg-surface border border-border text-on-surface"><span class="font-label text-label-md">Cash</span></button>
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-xs">
+          <label for="pay-ref" data-design-text-token="label-md" class="font-label text-label-md text-on-surface font-semibold">Reference / UTR number</label>
+          <input id="pay-ref" type="text" value="HDFCR5202612120041" class="min-h-[48px] rounded-md border-border-strong bg-surface px-md font-mono text-mono-sm text-on-surface focus:border-kesarix-orange focus:ring-0">
+        </div>
+      </section>
+
+      <!-- Allocate Against Invoices -->
+      <section class="bg-surface border border-border rounded-lg p-md flex flex-col gap-sm">
+        <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface font-semibold">Allocate to invoices</span>
+        <label class="min-h-[48px] flex items-center justify-between py-xs cursor-pointer">
+          <div class="flex items-center gap-sm">
+            <input type="checkbox" checked class="w-5 h-5 rounded-sm border-border-strong text-kesarix-orange focus:ring-kesarix-orange">
+            <div>
+              <p class="font-mono text-mono-sm text-on-surface">INV-2026-0891</p>
+              <p class="text-label-sm text-text-muted">Due 06-10-2026</p>
+            </div>
+          </div>
+          <span class="text-body-md font-semibold tabular-nums">₹2,00,000</span>
+        </label>
+        <label class="min-h-[48px] flex items-center justify-between py-xs border-t border-border cursor-pointer">
+          <div class="flex items-center gap-sm">
+            <input type="checkbox" class="w-5 h-5 rounded-sm border-border-strong text-kesarix-orange focus:ring-kesarix-orange">
+            <div>
+              <p class="font-mono text-mono-sm text-on-surface">INV-2026-0944</p>
+              <p class="text-label-sm text-text-muted">Due 28-10-2026</p>
+            </div>
+          </div>
+          <span class="text-body-md text-text-muted tabular-nums">₹1,40,000</span>
+        </label>
+      </section>
+
+      <!-- Provisional Note -->
+      <div class="bg-warning-tint border border-warning/30 rounded-lg p-sm flex items-center gap-sm">
+        <span class="material-symbols-outlined text-[18px] text-warning-text">info</span>
+        <span data-design-text-token="label-md" class="font-label text-label-md text-warning-text">Provisional until matched with Tally</span>
+      </div>
+    </main>
+
+    <!-- Sticky Save Button -->
+    <footer class="fixed bottom-0 left-0 right-0 max-w-[390px] mx-auto bg-surface border-t border-border p-sm z-10">
+      <button type="button" class="min-h-[52px] w-full rounded-md bg-kesarix-orange text-on-kesarix-orange flex items-center justify-center">
+        <span data-design-text-token="title-md" class="font-title text-title-md">Save</span>
+      </button>
+    </footer>
+  </div>
+
+
+</body></html>

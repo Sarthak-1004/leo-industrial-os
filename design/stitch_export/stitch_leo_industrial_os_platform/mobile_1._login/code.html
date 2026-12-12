@@ -1,0 +1,160 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login — Leo Industrial OS</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'kesarix-orange': '#E85C0D',
+        'on-kesarix-orange': '#111111',
+        'kesarix-orange-hover': '#CD4E00',
+        'kesarix-orange-tint': '#FFEDE7',
+        'kesarix-orange-text': '#7D2C00',
+        'navy': '#1B2333',
+        'on-navy': '#FFFFFF',
+        'navy-hover': '#283041',
+        'navy-muted': '#8991A5',
+        'canvas': '#F7F7F5',
+        'on-canvas': '#1B2333',
+        'surface': '#FFFFFF',
+        'on-surface': '#1B2333',
+        'surface-subtle': '#F1F1EF',
+        'on-surface-subtle': '#454746',
+        'text-muted': '#5D5F5D',
+        'text-subtle': '#5D5F5D',
+        'border': '#E2E3E1',
+        'border-strong': '#C6C7C5',
+        'success': '#1D8756',
+        'success-tint': '#E8F7EF',
+        'success-text': '#005230',
+        'warning': '#A36B03',
+        'warning-tint': '#FFF6E5',
+        'warning-text': '#643F00',
+        'danger': '#C8352E',
+        'danger-tint': '#FFEDEA',
+        'danger-text': '#91070D',
+        'info': '#2B6CB0',
+        'info-tint': '#EAF1FF',
+        'info-text': '#004881',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'md': '8px',
+        'DEFAULT': '10px',
+        'lg': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '16px',
+        'lg': '24px',
+        'xl': '32px',
+        '2xl': '48px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-md': ['28px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['22px', { lineHeight: '28px', letterSpacing: '-0.3px', fontWeight: '600' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '20px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Noto+Sans+Gujarati:wght@400;500;600&amp;family=Source+Code+Pro:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-canvas text-on-canvas font-body antialiased">
+  <div class="min-h-[884px] flex flex-col justify-between p-md max-w-[390px] mx-auto" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <!-- Top Language Chips -->
+    <header class="pt-sm flex items-center justify-center gap-sm">
+      <button type="button" class="min-h-[40px] px-md py-xs rounded-full bg-navy text-on-navy">
+        <span data-design-text-token="label-md" class="font-label text-label-md">English</span>
+      </button>
+      <button type="button" class="min-h-[40px] px-md py-xs rounded-full bg-surface border border-border text-on-surface">
+        <span data-design-text-token="label-md" class="font-label text-label-md">ગુજરાતી</span>
+      </button>
+      <button type="button" class="min-h-[40px] px-md py-xs rounded-full bg-surface border border-border text-on-surface">
+        <span data-design-text-token="label-md" class="font-label text-label-md">हिंदी</span>
+      </button>
+    </header>
+
+    <!-- Brand & Login Card -->
+    <main class="flex flex-col gap-lg my-auto py-lg">
+      <div class="flex flex-col items-center text-center gap-sm">
+        <div class="w-14 h-14 rounded-lg bg-navy flex items-center justify-center">
+          <div class="w-9 h-9 rounded-sm bg-kesarix-orange flex items-center justify-center">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 4H9V16H19V20H5V4Z" fill="#111111"></path></svg>
+          </div>
+        </div>
+        <h1 data-design-text-token="display-md" class="font-display text-display-md text-on-surface">Leo</h1>
+        <p data-design-text-token="body-md" class="font-body text-body-md text-text-muted text-balance">
+          Collect faster. Never miss an enquiry.
+        </p>
+      </div>
+
+      <section class="bg-surface border border-border rounded-lg p-lg flex flex-col gap-md">
+        <div class="flex flex-col gap-xs">
+          <label for="mobile-num" data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface font-semibold">
+            Mobile number
+          </label>
+          <div class="min-h-[52px] flex items-center rounded-md border border-border-strong bg-surface focus-within:border-kesarix-orange overflow-hidden">
+            <span data-design-text-token="title-md" class="font-title text-title-md px-md py-sm bg-surface-subtle text-on-surface border-r border-border tabular-nums">
+              +91
+            </span>
+            <input id="mobile-num" type="tel" value="98250 41820" placeholder="98250 00000" class="flex-1 border-0 bg-surface px-md py-sm text-title-md text-on-surface tabular-nums focus:ring-0">
+          </div>
+        </div>
+
+        <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="min-h-[52px] w-full inline-flex items-center justify-center gap-sm px-md py-sm rounded-md bg-kesarix-orange hover:bg-kesarix-orange-hover text-on-kesarix-orange">
+          <span data-design-text-token="title-md" class="font-title text-title-md">Send OTP</span>
+        </button>
+
+        <p data-design-text-token="label-md" class="font-label text-label-md text-text-muted text-center">
+          We will send a 6-digit code on WhatsApp &amp; SMS
+        </p>
+      </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="pb-sm text-center flex flex-col gap-xs">
+      <span data-design-text-token="label-md" class="font-label text-label-md text-text-muted">KesariX Technology · Read-only Tally sync</span>
+    </footer>
+  </div>
+
+
+</body></html>

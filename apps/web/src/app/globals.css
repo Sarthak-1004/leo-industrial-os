@@ -1,0 +1,127 @@
+@import "tailwindcss";
+@import "material-symbols/outlined.css";
+
+/*
+ * Leo Industrial OS design tokens.
+ * Source of truth: design/stitch_export/stitch_leo_industrial_os_platform/leo_industrial_os_design_system.md
+ * Use these tokens only; do not introduce arbitrary hex values in components.
+ */
+@theme {
+  /* Brand & surface */
+  --color-kesarix-orange: #e85c0d;
+  --color-on-kesarix-orange: #111111;
+  --color-kesarix-orange-hover: #cd4e00;
+  --color-kesarix-orange-tint: #ffede7;
+  --color-kesarix-orange-text: #7d2c00;
+  --color-navy: #1b2333;
+  --color-on-navy: #ffffff;
+  --color-navy-hover: #283041;
+  --color-navy-muted: #8991a5;
+  --color-canvas: #f7f7f5;
+  --color-on-canvas: #1b2333;
+  --color-surface: #ffffff;
+  --color-on-surface: #1b2333;
+  --color-surface-subtle: #f1f1ef;
+  --color-on-surface-subtle: #454746;
+  --color-text-muted: #5d5f5d;
+  --color-border: #e2e3e1;
+  --color-border-strong: #c6c7c5;
+
+  /* Semantic status */
+  --color-success: #1d8756;
+  --color-success-tint: #e8f7ef;
+  --color-success-text: #005230;
+  --color-warning: #a36b03;
+  --color-warning-tint: #fff6e5;
+  --color-warning-text: #643f00;
+  --color-danger: #c8352e;
+  --color-danger-tint: #ffedea;
+  --color-danger-text: #91070d;
+  --color-info: #2b6cb0;
+  --color-info-tint: #eaf1ff;
+  --color-info-text: #004881;
+
+  /* Radius: cards 10px, controls 8px, badges 6px */
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-card: 10px;
+  --radius-lg: 12px;
+
+  /* Named spacing on the 8px grid */
+  --spacing-xs: 4px;
+  --spacing-sm: 8px;
+  --spacing-md: 16px;
+  --spacing-lg: 24px;
+  --spacing-xl: 32px;
+  --spacing-2xl: 48px;
+
+  /* Type scale */
+  --text-display-md: 28px;
+  --text-display-md--line-height: 36px;
+  --text-display-md--letter-spacing: -0.5px;
+  --text-display-md--font-weight: 700;
+  --text-headline-lg: 22px;
+  --text-headline-lg--line-height: 28px;
+  --text-headline-lg--letter-spacing: -0.3px;
+  --text-headline-lg--font-weight: 600;
+  --text-headline-md: 18px;
+  --text-headline-md--line-height: 24px;
+  --text-headline-md--letter-spacing: -0.2px;
+  --text-headline-md--font-weight: 600;
+  --text-title-md: 15px;
+  --text-title-md--line-height: 20px;
+  --text-title-md--letter-spacing: -0.1px;
+  --text-title-md--font-weight: 600;
+  --text-body-md: 14px;
+  --text-body-md--line-height: 20px;
+  --text-body-sm: 13px;
+  --text-body-sm--line-height: 18px;
+  --text-label-lg: 14px;
+  --text-label-lg--line-height: 20px;
+  --text-label-lg--font-weight: 500;
+  --text-label-md: 12px;
+  --text-label-md--line-height: 16px;
+  --text-label-md--letter-spacing: 0.1px;
+  --text-label-md--font-weight: 500;
+  --text-label-sm: 11px;
+  --text-label-sm--line-height: 14px;
+  --text-label-sm--letter-spacing: 0.3px;
+  --text-label-sm--font-weight: 600;
+  --text-mono-sm: 12px;
+  --text-mono-sm--line-height: 16px;
+  --text-mono-sm--font-weight: 500;
+
+  /* Motion */
+  --ease-surface: cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* Fonts come from next/font variables set on <html> in the root layout. */
+@theme inline {
+  --font-sans: var(--font-inter), var(--font-gujarati), var(--font-devanagari), ui-sans-serif, system-ui,
+    sans-serif;
+  --font-mono: var(--font-source-code-pro), ui-monospace, monospace;
+}
+
+@layer base {
+  body {
+    @apply bg-canvas font-sans text-on-canvas antialiased;
+  }
+
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-kesarix-orange;
+  }
+}
+
+/* Icons are decorative by default; pair them with visible text or an aria-label. */
+.material-symbols-outlined {
+  font-size: inherit;
+  width: 1em;
+  height: 1em;
+  overflow: hidden;
+  vertical-align: middle;
+  user-select: none;
+}
+
+.icon-filled {
+  font-variation-settings: "FILL" 1;
+}

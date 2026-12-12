@@ -1,0 +1,51 @@
+"use client";
+
+import { useActionState } from "react";
+import { Button } from "@/components/ui/button";
+import { Field, FormError, inputClass } from "@/components/ui/field";
+import { createCompany, type FormState } from "@/lib/auth/actions";
+
+export type OnboardingLabels = {
+  yourName: string;
+  name: string;
+  legalName: string;
+  gstin: string;
+  address: string;
+  defaultLanguage: string;
+  optional: string;
+  create: string;
+};
+
+export function OnboardingForm({ labels, defaultLocale }: { labels: OnboardingLabels; defaultLocale: string }) {
+  const [state, action, pending] = useActionState(createCompany, {} as FormState);
+  const fe = state.fieldErrors ?? {};
+
+  return (
+    <form action={action} className="flex flex-col gap-md">
+      <FormError message={state.error} />
+      <Field label={labels.yourName} name="displayName" autoComplete="name" maxLength={120} />
+      <Field label={labels.name} name="name" required minLength={2} maxLength={120} error={fe.name} />
+      <Field label={labels.legalName} name="legalName" optionalLabel={labels.optional} maxLength={200} />
+      <Field
+        label={labels.gstin}
+        name="gstin"
+        optionalLabel={labels.optional}
+        maxLength={15}
+        autoCapitalize="characters"
+        placeholder="24ABCDE1234F1Z5"
+        error={fe.gstin}
+      />
+      <Field label={labels.address} name="address" optionalLabel={labels.optional} maxLength={500} />
+      <Field label={labels.defaultLanguage} name="defaultLocale">
+        <select name="defaultLocale" defaultValue={defaultLocale} className={inputClass}>
+          <option value="en">English</option>
+          <option value="gu">ગુજરાતી</option>
+          <option value="hi">हिंदी</option>
+        </select>
+      </Field>
+      <Button type="submit" variant="primary" className="min-h-12" disabled={pending}>
+        {labels.create}
+      </Button>
+    </form>
+  );
+}

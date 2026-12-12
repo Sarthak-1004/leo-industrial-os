@@ -1,0 +1,27 @@
+import { getTranslator } from "@/i18n/server";
+import { can, getSession } from "@/lib/auth/session";
+import { SettingsTabs, type SettingsTab } from "./settings-tabs";
+
+export default async function SettingsLayout({ children }: LayoutProps<"/settings">) {
+  const [{ t }, session] = await Promise.all([getTranslator(), getSession()]);
+  const soon = (label: string, phase: string): SettingsTab => ({
+    label,
+    comingIn: t("settings.comingIn", { phase }),
+  });
+  const tabs: SettingsTab[] = [
+    ...(can(session, "settings.view") ? [{ href: "/settings", label: t("settings.tabs.company") }] : []),
+    ...(can(session, "users.view") ? [{ href: "/settings/users", label: t("settings.tabs.users") }] : []),
+    ...(can(session, "audit.view") ? [{ href: "/settings/audit", label: t("settings.tabs.audit") }] : []),
+    soon(t("settings.tabs.tally"), "Phase 3"),
+    soon(t("settings.tabs.whatsapp"), "Phase 2"),
+    soon(t("settings.tabs.numbering"), "Phase 5"),
+    soon(t("settings.tabs.billing"), "Phase 8"),
+  ];
+
+  return (
+    <div className="flex flex-col items-start gap-lg lg:flex-row">
+      <SettingsTabs tabs={tabs} ariaLabel={t("settings.title")} />
+      <div className="flex w-full min-w-0 flex-1 flex-col gap-md">{children}</div>
+    </div>
+  );
+}

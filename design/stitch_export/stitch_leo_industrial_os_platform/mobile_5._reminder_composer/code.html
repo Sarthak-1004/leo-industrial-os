@@ -1,0 +1,190 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Reminder Composer — Leo Industrial OS</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'kesarix-orange': '#E85C0D',
+        'on-kesarix-orange': '#111111',
+        'kesarix-orange-hover': '#CD4E00',
+        'kesarix-orange-tint': '#FFEDE7',
+        'kesarix-orange-text': '#7D2C00',
+        'navy': '#1B2333',
+        'on-navy': '#FFFFFF',
+        'navy-hover': '#283041',
+        'navy-muted': '#8991A5',
+        'canvas': '#F7F7F5',
+        'on-canvas': '#1B2333',
+        'surface': '#FFFFFF',
+        'on-surface': '#1B2333',
+        'surface-subtle': '#F1F1EF',
+        'on-surface-subtle': '#454746',
+        'text-muted': '#5D5F5D',
+        'text-subtle': '#5D5F5D',
+        'border': '#E2E3E1',
+        'border-strong': '#C6C7C5',
+        'success': '#1D8756',
+        'success-tint': '#E8F7EF',
+        'success-text': '#005230',
+        'warning': '#A36B03',
+        'warning-tint': '#FFF6E5',
+        'warning-text': '#643F00',
+        'danger': '#C8352E',
+        'danger-tint': '#FFEDEA',
+        'danger-text': '#91070D',
+        'info': '#2B6CB0',
+        'info-tint': '#EAF1FF',
+        'info-text': '#004881',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'md': '8px',
+        'DEFAULT': '10px',
+        'lg': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '16px',
+        'lg': '24px',
+        'xl': '32px',
+        '2xl': '48px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-md': ['28px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['22px', { lineHeight: '28px', letterSpacing: '-0.3px', fontWeight: '600' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '20px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Noto+Sans+Gujarati:wght@400;500;600&amp;family=Source+Code+Pro:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-canvas text-on-canvas font-body antialiased">
+  <div class="min-h-[884px] flex flex-col max-w-[390px] mx-auto relative" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <!-- Top Header -->
+    <header class="h-14 bg-surface border-b border-border px-sm flex items-center justify-between sticky top-0 z-10">
+      <div class="flex items-center gap-xs">
+        <button type="button" aria-label="Close" class="w-12 h-12 flex items-center justify-center rounded-md text-on-surface">
+          <span class="material-symbols-outlined text-[22px]">close</span>
+        </button>
+        <div>
+          <h1 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Send reminder</h1>
+          <p data-design-text-token="label-sm" class="font-label text-label-sm text-text-muted">Patel Chemicals, Ankleshwar</p>
+        </div>
+      </div>
+      <div class="inline-flex items-center p-xs bg-canvas border border-border rounded-md gap-xs">
+        <button type="button" class="px-sm py-xs rounded-sm bg-surface border border-border text-on-surface"><span class="font-label text-label-sm">EN</span></button>
+        <button type="button" class="px-sm py-xs text-text-muted"><span class="font-label text-label-sm">ગુજ</span></button>
+        <button type="button" class="px-sm py-xs text-text-muted"><span class="font-label text-label-sm">हिं</span></button>
+      </div>
+    </header>
+
+    <main class="flex-1 p-md pb-24 flex flex-col gap-md">
+      <!-- Invoice Checklist -->
+      <section class="bg-surface border border-border rounded-lg p-md flex flex-col gap-sm">
+        <div class="flex items-center justify-between pb-xs border-b border-border">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface font-semibold">Invoices selected</span>
+          <span data-design-text-token="title-md" class="font-title text-title-md text-danger tabular-nums">Total ₹4,20,000</span>
+        </div>
+        <label class="min-h-[48px] flex items-center justify-between py-xs cursor-pointer">
+          <div class="flex items-center gap-sm">
+            <input type="checkbox" checked class="w-5 h-5 rounded-sm border-border-strong text-kesarix-orange focus:ring-kesarix-orange">
+            <div>
+              <p class="font-mono text-mono-sm text-on-surface">INV-2026-0891</p>
+              <p class="text-label-sm text-danger-text">67d overdue</p>
+            </div>
+          </div>
+          <span class="text-body-md font-semibold tabular-nums">₹2,80,000</span>
+        </label>
+        <label class="min-h-[48px] flex items-center justify-between py-xs border-t border-border cursor-pointer">
+          <div class="flex items-center gap-sm">
+            <input type="checkbox" checked class="w-5 h-5 rounded-sm border-border-strong text-kesarix-orange focus:ring-kesarix-orange">
+            <div>
+              <p class="font-mono text-mono-sm text-on-surface">INV-2026-0944</p>
+              <p class="text-label-sm text-warning-text">45d overdue</p>
+            </div>
+          </div>
+          <span class="text-body-md font-semibold tabular-nums">₹1,40,000</span>
+        </label>
+      </section>
+
+      <!-- Template Chips -->
+      <section class="flex flex-col gap-xs">
+        <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface font-semibold">Template</span>
+        <div class="flex items-center gap-sm">
+          <button type="button" class="min-h-[44px] px-md rounded-full bg-surface border border-border text-on-surface"><span class="font-label text-label-md">Polite</span></button>
+          <button type="button" class="min-h-[44px] px-md rounded-full bg-navy text-on-navy"><span class="font-label text-label-md">Firm</span></button>
+          <button type="button" class="min-h-[44px] px-md rounded-full bg-warning-tint border border-warning/30 text-warning-text"><span class="font-label text-label-md">MSME 45-day</span></button>
+        </div>
+      </section>
+
+      <!-- WhatsApp Bubble Preview -->
+      <section class="bg-surface border border-border rounded-lg p-md flex flex-col gap-sm">
+        <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-muted">WHATSAPP PREVIEW</span>
+        <div class="bg-canvas border border-border rounded-lg p-md flex flex-col gap-sm">
+          <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface">
+            Namaste Ketanbhai,<br>
+            Reminder from <strong>Ankleshwar ChemWorks</strong> for 2 overdue bills totalling <strong>₹4,20,000</strong>. Please pay today or share UTR.
+          </p>
+          <button type="button" class="min-h-[44px] w-full rounded-md bg-success-tint border border-success/30 text-success-text flex items-center justify-center gap-xs">
+            <span class="material-symbols-outlined text-[18px]">qr_code_2</span>
+            <span data-design-text-token="label-md" class="font-label text-label-md font-semibold">Pay via UPI</span>
+          </button>
+        </div>
+        <label class="min-h-[48px] flex items-center justify-between pt-xs border-t border-border cursor-pointer">
+          <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface">Attach statement PDF</span>
+          <input type="checkbox" checked class="w-5 h-5 rounded-sm border-border-strong text-kesarix-orange focus:ring-kesarix-orange">
+        </label>
+      </section>
+    </main>
+
+    <!-- Sticky Send Button -->
+    <footer class="fixed bottom-0 left-0 right-0 max-w-[390px] mx-auto bg-surface border-t border-border p-sm z-10">
+      <button type="button" class="min-h-[52px] w-full rounded-md bg-kesarix-orange text-on-kesarix-orange flex items-center justify-center gap-sm">
+        <span class="material-symbols-outlined text-[20px]">send</span>
+        <span data-design-text-token="title-md" class="font-title text-title-md">Send reminder</span>
+      </button>
+    </footer>
+  </div>
+
+
+</body></html>

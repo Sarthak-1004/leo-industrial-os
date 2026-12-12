@@ -1,0 +1,212 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sales — Leo Industrial OS</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'kesarix-orange': '#E85C0D',
+        'on-kesarix-orange': '#111111',
+        'kesarix-orange-hover': '#CD4E00',
+        'kesarix-orange-tint': '#FFEDE7',
+        'kesarix-orange-text': '#7D2C00',
+        'navy': '#1B2333',
+        'on-navy': '#FFFFFF',
+        'navy-hover': '#283041',
+        'navy-muted': '#8991A5',
+        'canvas': '#F7F7F5',
+        'on-canvas': '#1B2333',
+        'surface': '#FFFFFF',
+        'on-surface': '#1B2333',
+        'surface-subtle': '#F1F1EF',
+        'on-surface-subtle': '#454746',
+        'text-muted': '#5D5F5D',
+        'text-subtle': '#5D5F5D',
+        'border': '#E2E3E1',
+        'border-strong': '#C6C7C5',
+        'success': '#1D8756',
+        'success-tint': '#E8F7EF',
+        'success-text': '#005230',
+        'warning': '#A36B03',
+        'warning-tint': '#FFF6E5',
+        'warning-text': '#643F00',
+        'danger': '#C8352E',
+        'danger-tint': '#FFEDEA',
+        'danger-text': '#91070D',
+        'info': '#2B6CB0',
+        'info-tint': '#EAF1FF',
+        'info-text': '#004881',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'md': '8px',
+        'DEFAULT': '10px',
+        'lg': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '16px',
+        'lg': '24px',
+        'xl': '32px',
+        '2xl': '48px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-md': ['28px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['22px', { lineHeight: '28px', letterSpacing: '-0.3px', fontWeight: '600' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '20px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Noto+Sans+Gujarati:wght@400;500;600&amp;family=Source+Code+Pro:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-canvas text-on-canvas font-body antialiased">
+  <div class="min-h-[884px] flex flex-col max-w-[390px] mx-auto relative" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <!-- Top Header -->
+    <header class="h-14 bg-surface border-b border-border px-md flex items-center justify-between sticky top-0 z-10">
+      <h1 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Sales</h1>
+      <div class="inline-flex items-center gap-xs px-sm py-xs rounded-full bg-success-tint text-success-text">
+        <span class="w-2 h-2 rounded-full bg-success" aria-hidden="true"></span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Tally synced 14 min ago</span>
+      </div>
+    </header>
+
+    <main class="flex-1 p-md pb-24 flex flex-col gap-md">
+      <!-- Segmented Tabs -->
+      <div role="tablist" class="grid grid-cols-3 p-xs bg-surface-subtle border border-border rounded-lg">
+        <button role="tab" aria-selected="true" class="min-h-[44px] rounded-md bg-surface border border-border text-on-surface font-semibold">
+          <span data-design-text-token="label-md" class="font-label text-label-md">Enquiries</span>
+        </button>
+        <button role="tab" aria-selected="false" class="min-h-[44px] rounded-md text-text-muted">
+          <span data-design-text-token="label-md" class="font-label text-label-md">Quotes</span>
+        </button>
+        <button role="tab" aria-selected="false" class="min-h-[44px] rounded-md text-text-muted">
+          <span data-design-text-token="label-md" class="font-label text-label-md">Orders</span>
+        </button>
+      </div>
+
+      <!-- Enquiry Cards -->
+      <section class="flex flex-col gap-md">
+        <article class="bg-surface border border-border rounded-lg p-md flex flex-col gap-sm">
+          <div class="flex items-start justify-between gap-sm">
+            <div>
+              <h2 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Shree Ganesh Polymers, Vapi</h2>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-text-muted">Caustic Soda Flakes · 12 MT</p>
+            </div>
+            <span class="material-symbols-outlined text-[20px] text-success" title="WhatsApp">chat</span>
+          </div>
+          <div class="flex items-center justify-between pt-xs border-t border-border">
+            <div class="flex items-center gap-sm">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm px-sm py-xs rounded-sm bg-info-tint text-info-text">Contacted</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm px-sm py-xs rounded-sm bg-danger-tint text-danger-text tabular-nums">Overdue 1d</span>
+            </div>
+            <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface tabular-nums">₹5,40,000</span>
+          </div>
+        </article>
+
+        <article class="bg-surface border border-border rounded-lg p-md flex flex-col gap-sm">
+          <div class="flex items-start justify-between gap-sm">
+            <div>
+              <h2 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Patel Chemicals, Ankleshwar</h2>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-text-muted">MEG · 50 drums</p>
+            </div>
+            <span class="material-symbols-outlined text-[20px] text-kesarix-orange-text" title="Voice note">mic</span>
+          </div>
+          <div class="flex items-center justify-between pt-xs border-t border-border">
+            <div class="flex items-center gap-sm">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm px-sm py-xs rounded-sm bg-warning-tint text-warning-text">Quote Sent</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-muted tabular-nums">Follow-up 13-12</span>
+            </div>
+            <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface tabular-nums">₹9,35,000</span>
+          </div>
+        </article>
+
+        <article class="bg-surface border border-border rounded-lg p-md flex flex-col gap-sm">
+          <div class="flex items-start justify-between gap-sm">
+            <div>
+              <h2 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Baroda Petrochem, Nandesari</h2>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-text-muted">Toluene Tanker · 10 KL</p>
+            </div>
+            <span class="material-symbols-outlined text-[20px] text-info" title="Web">language</span>
+          </div>
+          <div class="flex items-center justify-between pt-xs border-t border-border">
+            <div class="flex items-center gap-sm">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm px-sm py-xs rounded-sm bg-surface-subtle text-on-surface">New</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-muted tabular-nums">Today 4:00 PM</span>
+            </div>
+            <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface tabular-nums">₹8,40,000</span>
+          </div>
+        </article>
+      </section>
+    </main>
+
+    <!-- Floating Orange Mic Button -->
+    <button type="button" aria-label="Voice note" class="w-14 h-14 rounded-full bg-kesarix-orange text-on-kesarix-orange shadow-lg fixed bottom-20 right-4 flex items-center justify-center z-20">
+      <span class="material-symbols-outlined text-[26px]">mic</span>
+    </button>
+
+    <!-- Bottom Navigation -->
+    <nav aria-label="Bottom navigation" class="fixed bottom-0 left-0 right-0 max-w-[390px] mx-auto h-16 bg-surface border-t border-border grid grid-cols-5 z-10">
+      <a href="#today" class="flex flex-col items-center justify-center gap-xs text-text-muted">
+        <span class="material-symbols-outlined text-[22px]">today</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Today</span>
+      </a>
+      <a href="#collect" class="flex flex-col items-center justify-center gap-xs text-text-muted">
+        <span class="material-symbols-outlined text-[22px]">account_balance_wallet</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Collect</span>
+      </a>
+      <a href="#sales" class="flex flex-col items-center justify-center gap-xs text-kesarix-orange-text">
+        <span class="material-symbols-outlined text-[22px]" style="font-variation-settings: &#39;FILL&#39; 1;">receipt_long</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm font-semibold">Sales</span>
+      </a>
+      <a href="#stock" class="flex flex-col items-center justify-center gap-xs text-text-muted">
+        <span class="material-symbols-outlined text-[22px]">inventory_2</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Stock</span>
+      </a>
+      <a href="#more" class="flex flex-col items-center justify-center gap-xs text-text-muted">
+        <span class="material-symbols-outlined text-[22px]">menu</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">More</span>
+      </a>
+    </nav>
+  </div>
+
+
+</body></html>

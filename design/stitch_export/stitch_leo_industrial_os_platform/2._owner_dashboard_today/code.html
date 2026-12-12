@@ -1,0 +1,473 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Owner Dashboard (Today) — Leo Industrial OS</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'kesarix-orange': '#E85C0D',
+        'on-kesarix-orange': '#111111',
+        'kesarix-orange-hover': '#CD4E00',
+        'kesarix-orange-tint': '#FFEDE7',
+        'kesarix-orange-text': '#7D2C00',
+        'navy': '#1B2333',
+        'on-navy': '#FFFFFF',
+        'navy-hover': '#283041',
+        'navy-muted': '#8991A5',
+        'canvas': '#F7F7F5',
+        'on-canvas': '#1B2333',
+        'surface': '#FFFFFF',
+        'on-surface': '#1B2333',
+        'surface-subtle': '#F1F1EF',
+        'on-surface-subtle': '#454746',
+        'text-muted': '#5D5F5D',
+        'text-subtle': '#5D5F5D',
+        'border': '#E2E3E1',
+        'border-strong': '#C6C7C5',
+        'success': '#1D8756',
+        'success-tint': '#E8F7EF',
+        'success-text': '#005230',
+        'warning': '#A36B03',
+        'warning-tint': '#FFF6E5',
+        'warning-text': '#643F00',
+        'danger': '#C8352E',
+        'danger-tint': '#FFEDEA',
+        'danger-text': '#91070D',
+        'info': '#2B6CB0',
+        'info-tint': '#EAF1FF',
+        'info-text': '#004881',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'md': '8px',
+        'DEFAULT': '10px',
+        'lg': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '16px',
+        'lg': '24px',
+        'xl': '32px',
+        '2xl': '48px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-md': ['28px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['22px', { lineHeight: '28px', letterSpacing: '-0.3px', fontWeight: '600' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '20px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Source+Code+Pro:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-canvas text-on-canvas font-body antialiased">
+  <div class="min-h-[1024px] flex" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Persistent Dark Navy Sidebar -->
+    <aside class="w-[232px] shrink-0 bg-navy text-on-navy min-h-[1024px] flex flex-col border-r border-navy-hover" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="h-14 px-md flex items-center justify-between border-b border-navy-hover shrink-0">
+        <div class="flex items-center gap-sm">
+          <div class="w-7 h-7 rounded-sm bg-kesarix-orange flex items-center justify-center">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M5 4H9V16H19V20H5V4Z" fill="#111111"></path>
+            </svg>
+          </div>
+          <span data-design-text-token="title-md" class="font-title text-title-md text-on-navy">Leo</span>
+        </div>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm text-navy-muted">KesariX</span>
+      </div>
+
+      <nav aria-label="Main navigation" class="flex-1 py-md px-sm flex flex-col gap-xs">
+        <a href="#today" class="relative flex items-center gap-sm px-sm py-sm rounded-md bg-navy-hover text-on-navy">
+          <span class="w-1 h-5 rounded-full bg-kesarix-orange shrink-0" aria-hidden="true"></span>
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">today</span>
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">Today</span>
+        </a>
+        <a href="#collections" class="flex items-center gap-sm px-sm py-sm rounded-md text-navy-muted hover:text-on-navy hover:bg-navy-hover/60 transition-colors duration-state-change">
+          <span class="w-1 h-5 shrink-0" aria-hidden="true"></span>
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">account_balance_wallet</span>
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">Collections</span>
+        </a>
+        <a href="#sales" class="flex items-center gap-sm px-sm py-sm rounded-md text-navy-muted hover:text-on-navy hover:bg-navy-hover/60 transition-colors duration-state-change">
+          <span class="w-1 h-5 shrink-0" aria-hidden="true"></span>
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">receipt_long</span>
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">Sales</span>
+        </a>
+        <a href="#customers" class="flex items-center gap-sm px-sm py-sm rounded-md text-navy-muted hover:text-on-navy hover:bg-navy-hover/60 transition-colors duration-state-change">
+          <span class="w-1 h-5 shrink-0" aria-hidden="true"></span>
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">groups</span>
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">Customers</span>
+        </a>
+        <a href="#inventory" class="flex items-center gap-sm px-sm py-sm rounded-md text-navy-muted hover:text-on-navy hover:bg-navy-hover/60 transition-colors duration-state-change">
+          <span class="w-1 h-5 shrink-0" aria-hidden="true"></span>
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">inventory_2</span>
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">Inventory</span>
+        </a>
+        <a href="#purchasing" class="flex items-center gap-sm px-sm py-sm rounded-md text-navy-muted hover:text-on-navy hover:bg-navy-hover/60 transition-colors duration-state-change">
+          <span class="w-1 h-5 shrink-0" aria-hidden="true"></span>
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">shopping_cart</span>
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">Purchasing</span>
+        </a>
+        <a href="#job-work" class="flex items-center gap-sm px-sm py-sm rounded-md text-navy-muted hover:text-on-navy hover:bg-navy-hover/60 transition-colors duration-state-change">
+          <span class="w-1 h-5 shrink-0" aria-hidden="true"></span>
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">precision_manufacturing</span>
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">Job Work</span>
+        </a>
+        <a href="#reports" class="flex items-center gap-sm px-sm py-sm rounded-md text-navy-muted hover:text-on-navy hover:bg-navy-hover/60 transition-colors duration-state-change">
+          <span class="w-1 h-5 shrink-0" aria-hidden="true"></span>
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">bar_chart</span>
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">Reports</span>
+        </a>
+        <a href="#settings" class="flex items-center gap-sm px-sm py-sm rounded-md text-navy-muted hover:text-on-navy hover:bg-navy-hover/60 transition-colors duration-state-change">
+          <span class="w-1 h-5 shrink-0" aria-hidden="true"></span>
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">settings</span>
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">Settings</span>
+        </a>
+      </nav>
+
+      <div class="p-md border-t border-navy-hover flex flex-col gap-xs">
+        <span data-design-text-token="label-md" class="font-label text-label-md text-on-navy">Ankleshwar ChemWorks</span>
+        <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-navy-muted">24AABCA4821K1Z9</span>
+      </div>
+    </aside>
+
+    <!-- Main Column -->
+    <div class="flex-1 flex flex-col min-w-0">
+      <!-- Top Bar -->
+      <header class="h-14 bg-surface border-b border-border px-lg flex items-center justify-between shrink-0">
+        <div class="w-96 bg-canvas border border-border rounded-md px-sm py-xs flex items-center gap-sm">
+          <span class="material-symbols-outlined text-[18px] text-text-subtle" aria-hidden="true">search</span>
+          <input type="text" placeholder="Search customers, invoices, LR, SKU..." class="flex-1 border-0 bg-transparent p-0 text-body-sm text-on-surface placeholder:text-text-subtle focus:ring-0">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-subtle px-xs py-xs rounded-sm bg-surface border border-border">⌘K</span>
+        </div>
+
+        <div class="flex items-center gap-md">
+          <div class="inline-flex items-center gap-xs px-sm py-xs rounded-full bg-success-tint text-success-text">
+            <span class="w-2 h-2 rounded-full bg-success" aria-hidden="true"></span>
+            <span data-design-text-token="label-md" class="font-label text-label-md">Tally synced 14 min ago</span>
+          </div>
+
+          <div class="inline-flex items-center p-xs bg-canvas border border-border rounded-md gap-xs" role="group" aria-label="Language switcher">
+            <button type="button" class="px-sm py-xs rounded-sm bg-surface border border-border text-on-surface">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm">EN</span>
+            </button>
+            <button type="button" class="px-sm py-xs rounded-sm text-text-muted hover:text-on-surface">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm">ગુજ</span>
+            </button>
+            <button type="button" class="px-sm py-xs rounded-sm text-text-muted hover:text-on-surface">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm">हिं</span>
+            </button>
+          </div>
+
+          <button type="button" aria-label="Notifications" class="relative inline-flex items-center justify-center w-9 h-9 rounded-md bg-surface hover:bg-surface-subtle text-on-surface-subtle border border-border">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">notifications</span>
+            <span class="w-2 h-2 rounded-full bg-kesarix-orange absolute top-1.5 right-1.5" aria-hidden="true"></span>
+          </button>
+
+          <button type="button" class="flex items-center gap-sm pl-xs pr-sm py-xs rounded-md hover:bg-surface-subtle">
+            <div class="w-7 h-7 rounded-full bg-navy text-on-navy flex items-center justify-center">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm">RK</span>
+            </div>
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Rajeshbhai K.</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Workspace Content -->
+      <main class="flex-1 p-lg flex flex-col gap-lg">
+        <div class="flex items-center justify-between">
+          <div>
+            <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface">Today · 12-12-2026</h1>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-text-muted">Daily receivables, promises, MSME 43B(h) alerts, and dispatch exceptions.</p>
+          </div>
+          <div class="flex items-center gap-sm">
+            <button type="button" class="inline-flex items-center gap-xs px-md py-sm rounded-md bg-surface hover:bg-surface-subtle text-on-surface border border-border">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">sync</span>
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Sync Tally now</span>
+            </button>
+            <button type="button" class="inline-flex items-center gap-xs px-md py-sm rounded-md bg-kesarix-orange hover:bg-kesarix-orange-hover text-on-kesarix-orange">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">chat</span>
+              <span data-design-text-token="label-lg" class="font-label text-label-lg font-semibold">Send bulk reminders</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 4 KPI Cards -->
+        <section class="grid grid-cols-4 gap-md items-stretch">
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface border border-border rounded p-md flex flex-col justify-between gap-sm">
+            <div class="flex items-center justify-between">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-text-muted">Total outstanding</span>
+              <span class="material-symbols-outlined text-[18px] text-text-subtle" aria-hidden="true">account_balance_wallet</span>
+            </div>
+            <p data-design-text-token="display-md" class="font-display text-display-md text-on-surface tabular-nums">₹62.4L</p>
+            <span data-design-text-token="label-md" class="font-label text-label-md text-text-muted tabular-nums">Across 186 active customers</span>
+          </article>
+
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface border border-border rounded p-md flex flex-col justify-between gap-sm">
+            <div class="flex items-center justify-between">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-text-muted">Overdue</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm px-sm py-xs rounded-sm bg-success-tint text-success-text tabular-nums">↓₹2.1L since yesterday</span>
+            </div>
+            <p data-design-text-token="display-md" class="font-display text-display-md text-danger tabular-nums">₹18.6L</p>
+            <span data-design-text-token="label-md" class="font-label text-label-md text-text-muted tabular-nums">42 overdue invoices · 19 accounts</span>
+          </article>
+
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface border border-border rounded p-md flex flex-col justify-between gap-sm">
+            <div class="flex items-center justify-between">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-text-muted">Collected this month</span>
+              <span class="material-symbols-outlined text-[18px] text-success" aria-hidden="true">payments</span>
+            </div>
+            <p data-design-text-token="display-md" class="font-display text-display-md text-on-surface tabular-nums">₹21.3L</p>
+            <span data-design-text-token="label-md" class="font-label text-label-md text-success-text tabular-nums">76% of ₹28.0L December target</span>
+          </article>
+
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface border border-border rounded p-md flex flex-col justify-between gap-sm">
+            <div class="flex items-center justify-between">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-text-muted">DSO</span>
+              <span class="material-symbols-outlined text-[18px] text-info" aria-hidden="true">schedule</span>
+            </div>
+            <p data-design-text-token="display-md" class="font-display text-display-md text-on-surface tabular-nums">54 days</p>
+            <span data-design-text-token="label-md" class="font-label text-label-md text-text-muted tabular-nums">Improved from 58 days in Nov</span>
+          </article>
+        </section>
+
+        <!-- Ageing Stacked Bar -->
+        <section class="bg-surface border border-border rounded p-md flex flex-col gap-md">
+          <div class="flex items-center justify-between">
+            <h2 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Receivables ageing breakdown (₹62.4L)</h2>
+            <div class="flex items-center gap-md">
+              <span class="inline-flex items-center gap-xs text-label-md text-text-muted tabular-nums"><span class="w-2.5 h-2.5 rounded-sm bg-info inline-block"></span>Not due ₹43.8L</span>
+              <span class="inline-flex items-center gap-xs text-label-md text-text-muted tabular-nums"><span class="w-2.5 h-2.5 rounded-sm bg-success inline-block"></span>0–30d ₹7.4L</span>
+              <span class="inline-flex items-center gap-xs text-label-md text-text-muted tabular-nums"><span class="w-2.5 h-2.5 rounded-sm bg-warning inline-block"></span>31–60d ₹5.1L</span>
+              <span class="inline-flex items-center gap-xs text-label-md text-text-muted tabular-nums"><span class="w-2.5 h-2.5 rounded-sm bg-kesarix-orange inline-block"></span>61–90d ₹3.8L</span>
+              <span class="inline-flex items-center gap-xs text-label-md text-text-muted tabular-nums"><span class="w-2.5 h-2.5 rounded-sm bg-danger inline-block"></span>90+d ₹2.3L</span>
+            </div>
+          </div>
+          <div class="w-full h-3.5 rounded-full overflow-hidden flex gap-0.5 bg-surface-subtle">
+            <div class="h-full bg-info" style="width: 70%;" title="Not due: ₹43.8L"></div>
+            <div class="h-full bg-success" style="width: 12%;" title="0-30 days: ₹7.4L"></div>
+            <div class="h-full bg-warning" style="width: 8%;" title="31-60 days: ₹5.1L"></div>
+            <div class="h-full bg-kesarix-orange" style="width: 6%;" title="61-90 days: ₹3.8L"></div>
+            <div class="h-full bg-danger" style="width: 4%;" title="90+ days: ₹2.3L"></div>
+          </div>
+        </section>
+
+        <!-- 6 Actionable Panels -->
+        <section class="grid grid-cols-3 gap-md items-stretch">
+          <!-- 1. Top overdue customers -->
+          <article class="bg-surface border border-border rounded p-md flex flex-col gap-sm">
+            <header class="flex items-center justify-between pb-sm border-b border-border">
+              <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Top overdue customers</h3>
+              <a href="#collections" data-design-text-token="label-md" class="font-label text-label-md text-info hover:underline">View all</a>
+            </header>
+            <div class="divide-y divide-border">
+              <a href="#customer-360" class="py-sm flex items-center justify-between hover:bg-surface-subtle rounded-sm px-xs">
+                <div>
+                  <p data-design-text-token="body-sm" class="font-body text-body-sm font-medium text-on-surface">Patel Chemicals, Ankleshwar</p>
+                  <p data-design-text-token="label-md" class="font-label text-label-md text-text-muted">Read ✓✓ · Promise 18-12-2026</p>
+                </div>
+                <div class="text-right">
+                  <p data-design-text-token="body-sm" class="font-body text-body-sm font-semibold text-danger tabular-nums">₹4,25,000</p>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm px-xs py-xs rounded-sm bg-danger-tint text-danger-text tabular-nums">67d</span>
+                </div>
+              </a>
+              <a href="#customer-360" class="py-sm flex items-center justify-between hover:bg-surface-subtle rounded-sm px-xs">
+                <div>
+                  <p data-design-text-token="body-sm" class="font-body text-body-sm font-medium text-on-surface">Shree Ganesh Polymers, Vapi</p>
+                  <p data-design-text-token="label-md" class="font-label text-label-md text-text-muted">Called 10-12-2026</p>
+                </div>
+                <div class="text-right">
+                  <p data-design-text-token="body-sm" class="font-body text-body-sm font-semibold text-danger tabular-nums">₹3,80,000</p>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm px-xs py-xs rounded-sm bg-danger-tint text-danger-text tabular-nums">52d</span>
+                </div>
+              </a>
+              <a href="#customer-360" class="py-sm flex items-center justify-between hover:bg-surface-subtle rounded-sm px-xs">
+                <div>
+                  <p data-design-text-token="body-sm" class="font-body text-body-sm font-medium text-on-surface">Mehta Industrial Traders, Bharuch</p>
+                  <p data-design-text-token="label-md" class="font-label text-label-md text-text-muted">Reminder sent</p>
+                </div>
+                <div class="text-right">
+                  <p data-design-text-token="body-sm" class="font-body text-body-sm font-semibold text-on-surface tabular-nums">₹2,95,000</p>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm px-xs py-xs rounded-sm bg-warning-tint text-warning-text tabular-nums">48d</span>
+                </div>
+              </a>
+            </div>
+          </article>
+
+          <!-- 2. Promises due today -->
+          <article class="bg-surface border border-border rounded p-md flex flex-col gap-sm">
+            <header class="flex items-center justify-between pb-sm border-b border-border">
+              <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Promises due today</h3>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm px-sm py-xs rounded-sm bg-info-tint text-info-text tabular-nums">₹3.45L</span>
+            </header>
+            <div class="divide-y divide-border">
+              <a href="#customer-360" class="py-sm flex items-center justify-between hover:bg-surface-subtle rounded-sm px-xs">
+                <div>
+                  <p data-design-text-token="body-sm" class="font-body text-body-sm font-medium text-on-surface">Navrang Dyes, Vatva</p>
+                  <p data-design-text-token="label-md" class="font-label text-label-md text-text-muted">NEFT promised by 5:00 PM</p>
+                </div>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm font-semibold text-on-surface tabular-nums">₹1,45,000</span>
+              </a>
+              <a href="#customer-360" class="py-sm flex items-center justify-between hover:bg-surface-subtle rounded-sm px-xs">
+                <div>
+                  <p data-design-text-token="body-sm" class="font-body text-body-sm font-medium text-on-surface">Ambica Solvents, Panoli</p>
+                  <p data-design-text-token="label-md" class="font-label text-label-md text-text-muted">UPI link opened 11:20 AM</p>
+                </div>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm font-semibold text-on-surface tabular-nums">₹1,10,000</span>
+              </a>
+              <a href="#customer-360" class="py-sm flex items-center justify-between hover:bg-surface-subtle rounded-sm px-xs">
+                <div>
+                  <p data-design-text-token="body-sm" class="font-body text-body-sm font-medium text-on-surface">Kiran Packaging, Changodar</p>
+                  <p data-design-text-token="label-md" class="font-label text-label-md text-text-muted">Cheque pickup scheduled</p>
+                </div>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm font-semibold text-on-surface tabular-nums">₹90,000</span>
+              </a>
+            </div>
+          </article>
+
+          <!-- 3. MSME 45-day alerts -->
+          <article class="bg-surface border border-border rounded p-md flex flex-col gap-sm">
+            <header class="flex items-center justify-between pb-sm border-b border-border">
+              <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">MSME 45-day alerts</h3>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm px-sm py-xs rounded-sm bg-warning-tint text-warning-text">Sec 43B(h)</span>
+            </header>
+            <div class="divide-y divide-border">
+              <a href="#collections" class="py-sm flex items-center justify-between hover:bg-surface-subtle rounded-sm px-xs">
+                <div>
+                  <p data-design-text-token="body-sm" class="font-body text-body-sm font-medium text-on-surface">Patel Chemicals, Ankleshwar</p>
+                  <p data-design-text-token="label-md" class="font-label text-label-md text-danger-text">Deadline 16-12-2026 (4d left)</p>
+                </div>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm font-semibold text-on-surface tabular-nums">₹2,40,000</span>
+              </a>
+              <a href="#collections" class="py-sm flex items-center justify-between hover:bg-surface-subtle rounded-sm px-xs">
+                <div>
+                  <p data-design-text-token="body-sm" class="font-body text-body-sm font-medium text-on-surface">Shree Ganesh Polymers, Vapi</p>
+                  <p data-design-text-token="label-md" class="font-label text-label-md text-warning-text">Deadline 19-12-2026 (7d left)</p>
+                </div>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm font-semibold text-on-surface tabular-nums">₹1,95,000</span>
+              </a>
+              <a href="#collections" class="py-sm flex items-center justify-between hover:bg-surface-subtle rounded-sm px-xs">
+                <div>
+                  <p data-design-text-token="body-sm" class="font-body text-body-sm font-medium text-on-surface">Bharuch Resins Pvt. Ltd.</p>
+                  <p data-design-text-token="label-md" class="font-label text-label-md text-warning-text">Deadline 22-12-2026 (10d left)</p>
+                </div>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm font-semibold text-on-surface tabular-nums">₹2,45,000</span>
+              </a>
+            </div>
+          </article>
+
+          <!-- 4. Follow-ups due today -->
+          <article class="bg-surface border border-border rounded p-md flex flex-col gap-sm">
+            <header class="flex items-center justify-between pb-sm border-b border-border">
+              <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Follow-ups due today</h3>
+              <a href="#enquiries" data-design-text-token="label-md" class="font-label text-label-md text-info hover:underline">Pipeline</a>
+            </header>
+            <div class="divide-y divide-border">
+              <a href="#enquiries" class="py-sm flex items-center justify-between hover:bg-surface-subtle rounded-sm px-xs">
+                <div>
+                  <p data-design-text-token="body-sm" class="font-body text-body-sm font-medium text-on-surface">Shree Ganesh Polymers, Vapi</p>
+                  <p data-design-text-token="label-md" class="font-label text-label-md text-text-muted">Caustic Soda Flakes · 12 MT</p>
+                </div>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm px-sm py-xs rounded-sm bg-danger-tint text-danger-text">Overdue 1d</span>
+              </a>
+              <a href="#enquiries" class="py-sm flex items-center justify-between hover:bg-surface-subtle rounded-sm px-xs">
+                <div>
+                  <p data-design-text-token="body-sm" class="font-body text-body-sm font-medium text-on-surface">Baroda Petrochem, Nandesari</p>
+                  <p data-design-text-token="label-md" class="font-label text-label-md text-text-muted">Toluene Tanker · 10 KL</p>
+                </div>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm px-sm py-xs rounded-sm bg-info-tint text-info-text">Due 4:00 PM</span>
+              </a>
+            </div>
+          </article>
+
+          <!-- 5. Delayed orders -->
+          <article class="bg-surface border border-border rounded p-md flex flex-col gap-sm">
+            <header class="flex items-center justify-between pb-sm border-b border-border">
+              <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Delayed orders</h3>
+              <a href="#sales-orders" data-design-text-token="label-md" class="font-label text-label-md text-info hover:underline">Dispatch</a>
+            </header>
+            <div class="divide-y divide-border">
+              <a href="#sales-order-detail" class="py-sm flex items-center justify-between hover:bg-surface-subtle rounded-sm px-xs">
+                <div>
+                  <p data-design-text-token="body-sm" class="font-body text-body-sm font-medium text-on-surface">Mehta Industrial Traders</p>
+                  <p data-design-text-token="mono-sm" class="font-mono text-mono-sm text-text-muted">SO-2026-0412 · Pending 4 MT</p>
+                </div>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm px-sm py-xs rounded-sm bg-danger-tint text-danger-text">2d delayed</span>
+              </a>
+              <a href="#sales-order-detail" class="py-sm flex items-center justify-between hover:bg-surface-subtle rounded-sm px-xs">
+                <div>
+                  <p data-design-text-token="body-sm" class="font-body text-body-sm font-medium text-on-surface">Surat Textile Auxiliaries</p>
+                  <p data-design-text-token="mono-sm" class="font-mono text-mono-sm text-text-muted">SO-2026-0409 · Tanker awaited</p>
+                </div>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm px-sm py-xs rounded-sm bg-warning-tint text-warning-text">1d delayed</span>
+              </a>
+            </div>
+          </article>
+
+          <!-- 6. Low stock items -->
+          <article class="bg-surface border border-border rounded p-md flex flex-col gap-sm">
+            <header class="flex items-center justify-between pb-sm border-b border-border">
+              <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Low stock items</h3>
+              <a href="#inventory" data-design-text-token="label-md" class="font-label text-label-md text-info hover:underline">Inventory</a>
+            </header>
+            <div class="divide-y divide-border">
+              <a href="#inventory" class="py-sm flex items-center justify-between hover:bg-surface-subtle rounded-sm px-xs">
+                <div>
+                  <p data-design-text-token="body-sm" class="font-body text-body-sm font-medium text-on-surface">Caustic Soda Flakes 98%</p>
+                  <p data-design-text-token="mono-sm" class="font-mono text-mono-sm text-text-muted">CHM-CSF-98 · Min 5,000 kg</p>
+                </div>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm px-sm py-xs rounded-sm bg-danger-tint text-danger-text tabular-nums">1,200 kg</span>
+              </a>
+              <a href="#inventory" class="py-sm flex items-center justify-between hover:bg-surface-subtle rounded-sm px-xs">
+                <div>
+                  <p data-design-text-token="body-sm" class="font-body text-body-sm font-medium text-on-surface">Acetic Acid Glacial</p>
+                  <p data-design-text-token="mono-sm" class="font-mono text-mono-sm text-text-muted">CHM-AAG-99 · Min 2,000 kg</p>
+                </div>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm px-sm py-xs rounded-sm bg-warning-tint text-warning-text tabular-nums">400 kg</span>
+              </a>
+            </div>
+          </article>
+        </section>
+      </main>
+    </div>
+  </div>
+
+
+</body></html>

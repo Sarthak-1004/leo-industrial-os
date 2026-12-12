@@ -1,0 +1,148 @@
+import Link from "next/link";
+import type { ReactNode } from "react";
+import { Icon } from "@/components/ui/icon";
+import { getTranslator } from "@/i18n/server";
+import { signOut } from "@/app/login/actions";
+import { can, getSession } from "@/lib/auth/session";
+import { mockSession } from "@/lib/mock/session";
+import { LanguageSwitcher } from "./language-switcher";
+import { BOTTOM_NAV_ITEMS, SIDEBAR_ITEMS } from "./navigation";
+import { BottomNav, SidebarNav } from "./sidebar-nav";
+import { TenantSwitcher } from "./tenant-switcher";
+
+function LeoMark() {
+  return (
+    <span className="flex h-7 w-7 items-center justify-center rounded-sm bg-kesarix-orange" aria-hidden="true">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+        <path d="M5 4H9V16H19V20H5V4Z" fill="currentColor" className="text-on-kesarix-orange" />
+      </svg>
+    </span>
+  );
+}
+
+function SyncChip({ label }: { label: string }) {
+  return (
+    <span className="inline-flex items-center gap-xs rounded-full bg-success-tint px-sm py-xs text-label-md text-success-text">
+      <span className="h-2 w-2 rounded-full bg-success" aria-hidden="true" />
+      {label}
+    </span>
+  );
+}
+
+/** Authenticated application frame: navy sidebar + top bar on desktop, bottom nav on mobile. */
+export async function AppShell({ children }: { children: ReactNode }) {
+  const [{ locale, t }, session] = await Promise.all([getTranslator(), getSession()]);
+  const { tenant, user } = session;
+  // Tally sync status is sample data until Phase 3 (Tally connector).
+  const { tallyLastSyncMinutes } = mockSession;
+  const sidebarItems = SIDEBAR_ITEMS.filter((i) => i.href !== "/settings" || can(session, "settings.view")).map(
+    (i) => ({ href: i.href, icon: i.icon, label: t(i.labelKey) }),
+  );
+  const bottomItems = BOTTOM_NAV_ITEMS.map((i) => ({ href: i.href, icon: i.icon, label: t(i.labelKey) }));
+  const syncLabel = t("topbar.tallySynced", { minutes: tallyLastSyncMinutes });
+
+  return (
+    <div lang={locale} className="flex min-h-screen">
+      {/* Desktop sidebar */}
+      <aside className="sticky top-0 hidden h-screen w-[232px] shrink-0 flex-col border-r border-navy-hover bg-navy text-on-navy lg:flex">
+        <div className="flex h-14 shrink-0 items-center justify-between border-b border-navy-hover px-md">
+          <Link href="/" className="flex items-center gap-sm text-title-md">
+            <LeoMark />
+            Leo
+          </Link>
+          <span className="text-label-sm text-navy-muted">KesariX</span>
+        </div>
+        <SidebarNav items={sidebarItems} ariaLabel={t("nav.mainNavigation")} />
+        <div className="flex flex-col gap-sm border-t border-navy-hover p-md">
+          {session.memberships.length > 1 ? (
+            <TenantSwitcher
+              current={tenant.id}
+              label={t("common.switchCompany")}
+              options={session.memberships.map((m) => ({ id: m.tenantId, name: m.tenantName }))}
+            />
+          ) : (
+            <span className="text-label-md">{tenant.name}</span>
+          )}
+          {tenant.gstin && <span className="font-mono text-mono-sm text-navy-muted">{tenant.gstin}</span>}
+          <span className="text-label-sm text-navy-muted">{t(`roles.${session.role}`)}</span>
+          <form action={signOut}>
+            <button type="submit" className="inline-flex items-center gap-xs text-label-md text-navy-muted hover:text-on-navy">
+              <Icon name="logout" className="text-[16px]" />
+              {t("common.signOut")}
+            </button>
+          </form>
+        </div>
+      </aside>
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        {/* Top bar */}
+        <header className="sticky top-0 z-10 flex h-14 shrink-0 items-center justify-between gap-md border-b border-border bg-surface px-md lg:px-lg">
+          <div className="flex items-center gap-sm lg:hidden">
+            <LeoMark />
+            <span className="truncate text-title-md">{tenant.name}</span>
+          </div>
+          <label className="hidden w-96 items-center gap-sm rounded-md border border-border bg-canvas px-sm py-xs lg:flex">
+            <Icon name="search" className="text-[18px] text-text-muted" />
+            <span className="sr-only">{t("topbar.searchPlaceholder")}</span>
+            <input
+              type="search"
+              placeholder={t("topbar.searchPlaceholder")}
+              className="flex-1 border-0 bg-transparent p-0 text-body-sm outline-none placeholder:text-text-muted"
+            />
+          </label>
+          <div className="flex items-center gap-sm lg:gap-md">
+            <span className="hidden sm:inline-flex">
+              <SyncChip label={syncLabel} />
+            </span>
+            <span className="hidden lg:inline-flex">
+              <LanguageSwitcher current={locale} ariaLabel={t("topbar.language")} />
+            </span>
+            <button
+              type="button"
+              aria-label={t("topbar.notifications")}
+              className="relative inline-flex h-9 w-9 items-center justify-center rounded-md border border-border bg-surface text-on-surface-subtle hover:bg-surface-subtle"
+            >
+              <Icon name="notifications" className="text-[18px]" />
+              <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-kesarix-orange" aria-hidden="true" />
+            </button>
+            <span className="hidden items-center gap-sm lg:flex">
+              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-navy text-label-sm text-on-navy">
+                {user.initials}
+              </span>
+              <span className="text-label-md">{user.name}</span>
+            </span>
+          </div>
+        </header>
+
+        {session.demo && (
+          <p className="bg-warning-tint px-md py-xs text-center text-label-md text-warning-text lg:px-lg">
+            {t("common.demoBanner")}
+          </p>
+        )}
+        <main className="flex flex-1 flex-col gap-lg p-md pb-24 lg:p-lg lg:pb-lg">{children}</main>
+      </div>
+
+      {/* Mobile-only: voice note button and bottom navigation */}
+      <button
+        type="button"
+        aria-label={t("topbar.voiceNote")}
+        className="fixed bottom-20 right-4 z-20 flex h-14 w-14 items-center justify-center rounded-full bg-kesarix-orange text-on-kesarix-orange shadow-lg lg:hidden"
+      >
+        <Icon name="mic" className="text-[26px]" />
+      </button>
+      <BottomNav items={bottomItems} ariaLabel={t("nav.bottomNavigation")} />
+    </div>
+  );
+}
+
+/** Static fallback shown while the shell resolves per-request data (language, later the session). */
+export function AppShellFallback() {
+  return (
+    <div className="flex min-h-screen">
+      <aside className="hidden w-[232px] shrink-0 bg-navy lg:block" />
+      <div className="flex flex-1 flex-col">
+        <div className="h-14 border-b border-border bg-surface" />
+      </div>
+    </div>
+  );
+}
