@@ -60,7 +60,7 @@ export async function sendClaimed(deps: WorkerDeps, m: Claimed): Promise<"sent" 
 
 /** One cron tick: schedule due work, then send what is due (bounded per tick). */
 export async function runWorker(deps: WorkerDeps, maxBatches = 4) {
-  const tick = await deps.rpc("worker_tick", {});
+  const tick = { ...((await deps.rpc("worker_tick", {})) as object), ...((await deps.rpc("worker_tick_sales", {})) as object) };
   let sent = 0;
   let failed = 0;
   for (let i = 0; i < maxBatches; i++) {

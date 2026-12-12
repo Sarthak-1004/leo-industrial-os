@@ -92,3 +92,37 @@ export function daysBetweenIso(from: string, to: string): number {
 export function addDaysIso(isoDate: string, days: number): string {
   return new Date(Date.parse(`${isoDate.slice(0, 10)}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
 }
+
+const ONES = ["", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve", "Thirteen",
+  "Fourteen", "Fifteen", "Sixteen", "Seventeen", "Eighteen", "Nineteen"];
+const TENS = ["", "", "Twenty", "Thirty", "Forty", "Fifty", "Sixty", "Seventy", "Eighty", "Ninety"];
+
+function belowHundred(n: number): string {
+  return n < 20 ? ONES[n] : `${TENS[Math.floor(n / 10)]}${n % 10 ? ` ${ONES[n % 10]}` : ""}`;
+}
+function belowThousand(n: number): string {
+  const h = Math.floor(n / 100);
+  const r = n % 100;
+  return [h ? `${ONES[h]} Hundred` : "", r ? belowHundred(r) : ""].filter(Boolean).join(" ");
+}
+
+/** "Rupees Eleven Lakh Three Thousand Three Hundred Only" (Indian numbering: crore, lakh, thousand). */
+export function amountInWords(paise: number): string {
+  assertPaise(paise);
+  const rupees = Math.floor(Math.abs(paise) / PAISE_PER_RUPEE);
+  const p = Math.abs(paise) % PAISE_PER_RUPEE;
+  const parts: string[] = [];
+  let r = rupees;
+  const crore = Math.floor(r / CRORE);
+  r %= CRORE;
+  const lakh = Math.floor(r / LAKH);
+  r %= LAKH;
+  const thousand = Math.floor(r / 1000);
+  r %= 1000;
+  if (crore) parts.push(`${crore >= 100 ? belowThousand(crore) : belowHundred(crore)} Crore`);
+  if (lakh) parts.push(`${belowHundred(lakh)} Lakh`);
+  if (thousand) parts.push(`${belowHundred(thousand)} Thousand`);
+  if (r) parts.push(belowThousand(r));
+  const words = `Rupees ${parts.join(" ") || "Zero"}`;
+  return `${paise < 0 ? "Minus " : ""}${words}${p ? ` and ${belowHundred(p)} Paise` : ""} Only`;
+}

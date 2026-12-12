@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { daysBetween, formatDate, formatINR, formatINRCompact } from "./format";
+import { amountInWords, daysBetween, formatDate, formatINR, formatINRCompact } from "./format";
 
 describe("formatINR", () => {
   it("uses lakh grouping", () => {
@@ -42,4 +42,13 @@ describe("dates", () => {
   it("counts calendar days in IST", () => {
     expect(daysBetween(new Date("2026-10-06T10:00:00+05:30"), new Date("2026-12-12T09:00:00+05:30"))).toBe(67);
   });
+});
+
+describe("amountInWords", () => {
+  it.each([
+    [1_103_300_00, "Rupees Eleven Lakh Three Thousand Three Hundred Only"],
+    [12_34_56_789_50, "Rupees Twelve Crore Thirty Four Lakh Fifty Six Thousand Seven Hundred Eighty Nine and Fifty Paise Only"],
+    [100, "Rupees One Only"],
+    [0, "Rupees Zero Only"],
+  ])("%i", (paise, words) => expect(amountInWords(paise)).toBe(words));
 });

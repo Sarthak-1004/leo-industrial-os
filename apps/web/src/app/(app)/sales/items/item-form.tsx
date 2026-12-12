@@ -1,0 +1,47 @@
+"use client";
+
+import { useActionState, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Field, FormError, inputClass } from "@/components/ui/field";
+import type { Messages } from "@/i18n/messages/en";
+import type { FormState } from "@/lib/auth/actions";
+import type { Item } from "@/lib/data/sales";
+import { saveItem } from "@/lib/sales/actions";
+
+export function ItemForm({ item, labels, cancel, editLabel }: { item?: Item; labels: Messages["sales"]["items"]; cancel: string; editLabel?: string }) {
+  const [open, setOpen] = useState(false);
+  if (!open) {
+    return <Button icon={item ? "edit" : "add"} variant={item ? "ghost" : "primary"} onClick={() => setOpen(true)}>{item ? (editLabel ?? "") : labels.new}</Button>;
+  }
+  return <Form item={item} labels={labels} cancel={cancel} onDone={() => setOpen(false)} />;
+}
+
+function Form({ item, labels, cancel, onDone }: { item?: Item; labels: Messages["sales"]["items"]; cancel: string; onDone: () => void }) {
+  const [state, action, pending] = useActionState(async (prev: FormState, f: FormData) => {
+    const r = await saveItem(prev, f);
+    if (r.ok) onDone();
+    return r;
+  }, {} as FormState);
+  const v = (k: string, d: string) => state.values?.[k] ?? d;
+  return (
+    <form action={action} className="grid w-full gap-sm rounded-md border border-border bg-surface p-md md:grid-cols-6">
+      {item && <input type="hidden" name="itemId" value={item.id} />}
+      <Field label={labels.name} name="name" required defaultValue={v("name", item?.name ?? "")} className="md:col-span-2" />
+      <Field label={labels.sku} name="sku" defaultValue={v("sku", item?.sku ?? "")} maxLength={40} />
+      <Field label={labels.unit} name="unit" defaultValue={v("unit", item?.unit ?? "kg")} maxLength={12} />
+      <Field label={labels.hsn} name="hsn" inputMode="numeric" defaultValue={v("hsn", item?.hsn ?? "")} error={state.fieldErrors?.hsn} />
+      <Field label={labels.gst} name="gst">
+        <select name="gst" defaultValue={v("gst", String(item?.gstRate ?? 18))} className={inputClass}>
+          {["0", "5", "12", "18", "28"].map((g) => <option key={g} value={g}>{g}%</option>)}
+        </select>
+      </Field>
+      <Field label={labels.rate} name="rate" inputMode="decimal" defaultValue={v("rate", item?.defaultRate !== null && item?.defaultRate !== undefined ? String(item.defaultRate / 100) : "")} error={state.fieldErrors?.rate} />
+      <div className="flex items-end gap-sm md:col-span-5">
+        <Button type="submit" variant="primary" disabled={pending}>{labels.save}</Button>
+        {item && <Button type="submit" name="archived" value="true" variant="ghost" disabled={pending}>{labels.archive}</Button>}
+        <Button variant="ghost" onClick={onDone}>{cancel}</Button>
+        <FormError message={state.error} />
+      </div>
+    </form>
+  );
+}

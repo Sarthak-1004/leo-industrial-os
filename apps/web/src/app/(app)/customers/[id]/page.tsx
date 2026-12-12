@@ -113,6 +113,9 @@ async function CustomerPageContent({ params, searchParams }: PageProps<"/custome
               labels={{ share: t("reminders.shareStatement"), info: t("reminders.statementLink"), copy: t("reminders.copyLink"), copied: t("reminders.copied"), whatsapp: t("customer360.whatsapp") }}
             />
           )}
+          {can(session, "quotations.create") && !customer.archived && (
+            <ButtonLink href={`/sales/quotations/new?customer=${customer.id}`} icon="request_quote">{t("sales.quotations.new")}</ButtonLink>
+          )}
           {can(session, "reminders.send") && openInvoices.length > 0 && (
             <ButtonLink href={`/customers/${customer.id}/remind`} icon="chat">{t("reminders.sendReminder")}</ButtonLink>
           )}

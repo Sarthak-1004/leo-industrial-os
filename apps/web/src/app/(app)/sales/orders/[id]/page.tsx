@@ -1,0 +1,141 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import { lineFromDoc } from "@/lib/sales/lines";
+import { orderTone } from "@/components/sales/status";
+import { TotalsBlock } from "@/components/sales/totals";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardHeader } from "@/components/ui/card";
+import { NoAccess } from "@/components/ui/no-access";
+import { PageSkeleton } from "@/components/ui/page-skeleton";
+import { getTranslator } from "@/i18n/server";
+import { can, getSession } from "@/lib/auth/session";
+import { listMembers } from "@/lib/data/collections";
+import { getOrder, listCustomerOptions, listItems, type OrderStatus } from "@/lib/data/sales";
+import { formatDate, formatDay, formatINR, formatNumber } from "@/lib/format";
+import { totalsLabels } from "../../quotations/totals-labels";
+import { OrderForm } from "../order-form";
+import { OrderControls } from "./order-controls";
+
+export const metadata = { title: "Order" };
+const STEPS: OrderStatus[] = ["confirmed", "in_progress", "partially_dispatched", "dispatched", "completed"];
+
+export default function OrderPage(props: PageProps<"/sales/orders/[id]">) {
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <Content {...props} />
+    </Suspense>
+  );
+}
+
+async function Content({ params }: PageProps<"/sales/orders/[id]">) {
+  const [{ t, m }, session, { id }] = await Promise.all([getTranslator(), getSession(), params]);
+  if (!can(session, "orders.view")) return <NoAccess message={t("common.noAccess")} />;
+  const [o, members] = await Promise.all([getOrder(session, id), listMembers(session)]);
+  if (!o) notFound();
+  const name = new Map(members.map((x) => [x.userId, x.name]));
+  const stepIndex = STEPS.indexOf(o.status);
+  const editable = o.status === "draft" && can(session, "orders.create");
+  const [customers, items] = editable ? await Promise.all([listCustomerOptions(session), listItems(session)]) : [[], []];
+
+  return (
+    <>
+      <div className="flex flex-col gap-xs">
+        <h1 className="flex flex-wrap items-center gap-sm text-headline-lg">
+          <span className="font-mono">{o.number}</span>
+          <Badge tone={orderTone(o.status)}>{t(`sales.orderStatus.${o.status}`)}</Badge>
+          {o.isDelayed && <Badge tone="danger">{t("sales.orders.delayed")}</Badge>}
+        </h1>
+        <p className="text-body-sm text-text-muted">
+          <Link href={`/customers/${o.customerId}`} className="hover:underline">{o.customerName}</Link>
+          {o.customerPoRef && ` · ${o.customerPoRef}`}
+          {o.quotation && <> · <Link href={`/sales/quotations/${o.quotation.id}`} className="hover:underline">{t("sales.orders.fromQuotation", { number: o.quotation.number })}</Link></>}
+        </p>
+      </div>
+
+      {o.status !== "draft" && o.status !== "cancelled" && o.status !== "on_hold" && (
+        <ol className="grid grid-cols-2 gap-sm sm:grid-cols-5">
+          {STEPS.map((s, i) => (
+            <li key={s} className={`flex items-center gap-sm rounded-md border px-sm py-xs text-label-md ${i <= stepIndex ? "border-success bg-success-tint text-success-text" : "border-border text-text-muted"}`}>
+              <span className="flex h-6 w-6 items-center justify-center rounded-full border border-current">{i <= stepIndex ? "✓" : i + 1}</span>
+              {t(`sales.orderStatus.${s}`)}
+            </li>
+          ))}
+        </ol>
+      )}
+
+      {editable ? (
+        <OrderForm
+          orderId={o.id}
+          fromQuotation={Boolean(o.quotation)}
+          customers={customers}
+          items={items}
+          initial={{ customerId: o.customerId, orderDate: o.orderDate, requestedDate: o.requestedDate ?? "", poRef: o.customerPoRef ?? "", deliveryAddress: o.deliveryAddress ?? "", notes: o.notes ?? "", lines: o.lines.map(lineFromDoc) }}
+          labels={m.sales.orders}
+          quoteLabels={{ creditWarning: m.sales.quotations.creditWarning, overLimit: m.sales.quotations.overLimit, customer: m.sales.quotations.customer }}
+          lineLabels={m.sales.lines}
+          totalsLabels={totalsLabels(m)}
+        />
+      ) : null}
+
+      <div className="grid gap-md lg:grid-cols-[1fr_340px]">
+        <div className="flex flex-col gap-md">
+          <Card className="flex flex-col gap-sm">
+            <CardHeader title={t("sales.orders.lines")} />
+            <div className="overflow-x-auto">
+              <table className="w-full border-collapse text-left text-body-sm">
+                <thead className="border-b border-border text-label-md text-text-muted">
+                  <tr>
+                    <th className="py-xs pr-sm">{t("sales.lines.item")}</th>
+                    <th className="py-xs pr-sm text-right">{t("sales.orders.ordered")}</th>
+                    <th className="py-xs pr-sm text-right">{t("sales.orders.dispatched")}</th>
+                    <th className="py-xs pr-sm text-right">{t("sales.orders.pending")}</th>
+                    <th className="py-xs pr-sm text-right">{t("sales.lines.rate")}</th>
+                    <th className="py-xs text-right">{t("sales.lines.amount")}</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {o.lines.map((l) => (
+                    <tr key={l.id}>
+                      <td className="py-xs pr-sm">{l.description}{l.hsn && <span className="block text-label-sm text-text-muted">HSN {l.hsn}</span>}</td>
+                      <td className="py-xs pr-sm text-right tabular-nums">{formatNumber(l.qty)} {l.unit}</td>
+                      <td className="py-xs pr-sm text-right tabular-nums">{formatNumber(l.dispatchedQty ?? 0)} {l.unit}</td>
+                      <td className="py-xs pr-sm text-right tabular-nums">{formatNumber(l.qty - (l.dispatchedQty ?? 0))} {l.unit}</td>
+                      <td className="py-xs pr-sm text-right tabular-nums">{formatINR(l.ratePaise)}</td>
+                      <td className="py-xs text-right tabular-nums">{formatINR(l.taxablePaise)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p className="text-label-md text-text-muted">{t("sales.orders.dispatchSoon")}</p>
+            <div className="ml-auto w-full max-w-sm"><TotalsBlock totals={o.totals} labels={totalsLabels(m)} /></div>
+          </Card>
+          <Card className="grid gap-md text-body-sm sm:grid-cols-2">
+            <div><p className="text-label-md text-text-muted">{t("sales.orders.orderDate")}</p><p>{formatDay(o.orderDate)}</p></div>
+            <div><p className="text-label-md text-text-muted">{t("sales.orders.requestedDate")}</p><p className={o.isDelayed ? "text-danger-text" : ""}>{o.requestedDate ? formatDay(o.requestedDate) : "—"}</p></div>
+            <div className="sm:col-span-2"><p className="text-label-md text-text-muted">{t("sales.orders.deliveryAddress")}</p><p className="whitespace-pre-line">{o.deliveryAddress ?? "—"}</p></div>
+            {o.notes && <div className="sm:col-span-2"><p className="text-label-md text-text-muted">{t("sales.orders.notes")}</p><p className="whitespace-pre-line">{o.notes}</p></div>}
+          </Card>
+        </div>
+        <div className="flex flex-col gap-md">
+          {can(session, o.status === "draft" ? "orders.create" : "orders.edit") && (
+            <OrderControls orderId={o.id} status={o.status} customerName={o.customerName} labels={m.sales.orders} statusLabels={m.sales.orderStatus} />
+          )}
+          <Card className="flex flex-col gap-sm">
+            <CardHeader title={t("sales.orders.timeline")} />
+            <ol>
+              {o.events.map((e) => (
+                <li key={e.id} className="border-b border-border py-sm text-body-sm last:border-0">
+                  <p className="font-medium">{e.fromStatus ? `${t(`sales.orderStatus.${e.fromStatus as "draft"}`)} → ` : ""}{t(`sales.orderStatus.${e.toStatus as "draft"}`)}</p>
+                  {e.note && <p className="text-text-muted">{e.note}</p>}
+                  <p className="text-label-md text-text-muted">{formatDate(new Date(e.occurredAt), session.tenant.timezone)}{e.actorId && name.get(e.actorId) ? ` · ${name.get(e.actorId)}` : ""}</p>
+                </li>
+              ))}
+            </ol>
+          </Card>
+        </div>
+      </div>
+    </>
+  );
+}

@@ -1,7 +1,5 @@
-import { ModulePlaceholder } from "@/components/shell/module-placeholder";
+import { redirect } from "next/navigation";
 
-export const metadata = { title: "Sales" };
-
-export default function Page() {
-  return <ModulePlaceholder href="/sales" />;
+export default function SalesPage() {
+  redirect("/sales/enquiries");
 }

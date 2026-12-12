@@ -7,7 +7,7 @@ import { formatDay, formatINR } from "@/lib/format";
 import { createSupabaseAnonClient } from "@/lib/supabase/anon";
 import { isDemoMode } from "@/lib/supabase/env";
 import { upiLink } from "@/lib/whatsapp/upi";
-import { PrintButton } from "./print-button";
+import { PrintButton } from "@/components/ui/print-button";
 
 export const metadata = { title: "Statement", robots: { index: false, follow: false } };
 

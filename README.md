@@ -54,6 +54,7 @@ The first person to sign in creates a company on `/onboarding` and becomes its o
 - **Database tests** run the real migrations in PGlite (`apps/web/test/db`), so RLS and the functions are tested without a live database.
 - **Balances are derived**, never stored: `receivable_balances` and `customer_balances` are views over invoices and receipt allocations. Receipts, allocations and follow-up history are append-only; mistakes are corrected by cancelling (with a reason), which keeps the record.
 - **Tally is the source of truth once connected** (PRD 10.3): Tally bills carry Tally's pending amount; receipts recorded in Leo stay provisional until matched to a Tally receipt, then stop counting so nothing is counted twice. The connector authenticates with a per-company key (only its SHA-256 is stored) through `/api/connector/v1/*`.
+- **Sales documents**: totals and GST (CGST+SGST within the state, IGST across states) are computed only in the database; a sent quotation version is frozen and revising creates a new version. Document numbers are per company and financial year (`QT/2026-27/0001`), generated with a row lock so concurrent users never collide.
 - **Demo mode** reads sample data from `src/lib/data/demo.ts` through the same functions as the live app (`src/lib/data/collections.ts`).
 
 ## Build phases
@@ -65,7 +66,7 @@ The first person to sign in creates a company on `/onboarding` and becomes its o
 | 2 | Customers and collections: customer 360, invoices, receipts with allocation, promises, follow-ups, ageing, MSME 43B(h), CSV import/export, live dashboard | **Done** |
 | 3 | Tally connector: read-only agent, key pairing, company lock, mapping preview, incremental sync, provisional-receipt matching, sync health | **Done** (validate against a real TallyPrime in the pilot) |
 | 4 | WhatsApp reminders (manual, bulk, automatic with review), consent and STOP, statement + UPI pay links, daily digests, staff bot, notifications, cost tracking → **R0** | **Done** (needs Meta templates approved to send live) |
-| 5 | Sales: enquiries, quotations, orders | Next |
-| 6 | Stock, dispatch, AI capture → **R1** | |
+| 5 | Sales: items, enquiry pipeline with follow-up rules, versioned quotations with server-side GST, price memory, share/print, accept → exactly-one order, credit checks, numbering | **Done** |
+| 6 | Stock, dispatch, AI capture → **R1** | Next |
 | 7 | Operate (R1.1) | |
 | 8 | Intelligence (R2) | |
