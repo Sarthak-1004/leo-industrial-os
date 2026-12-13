@@ -57,3 +57,24 @@ describe("validateImport", () => {
     ]);
   });
 });
+
+describe("validateImport with Dr/Cr balances", () => {
+  const map = mapHeaders(["Party Name", "Bill No", "Bill Date", "Pending Amount"]);
+
+  it("imports debit balances and rejects credit (advance) balances", () => {
+    const { valid, errors } = validateImport(
+      [
+        ["Patel Chemicals", "INV-10", "01-10-2026", "1,250.00 Dr"],
+        ["Mehta Traders", "INV-11", "01-10-2026", "5,000.00 Cr"],
+        ["Shah Dyes", "INV-12", "01-10-2026", "750 cr."],
+        ["Desai Agro", "INV-13", "01-10-2026", "₹ 2,000"],
+      ],
+      map,
+    );
+    expect(valid.map((v) => [v.invoice_ref, v.amount_paise])).toEqual([["INV-10", 1_250_00], ["INV-13", 2_000_00]]);
+    expect(errors).toEqual([
+      { row: 3, field: "amount", problem: "invalid" },
+      { row: 4, field: "amount", problem: "invalid" },
+    ]);
+  });
+});

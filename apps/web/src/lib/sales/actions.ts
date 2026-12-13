@@ -34,10 +34,11 @@ async function fail(key: MessageKey): Promise<FormState> {
   return { error: t(key) };
 }
 
-async function guard(permission: Permission): Promise<FormState | Session> {
+/** Passes when the user holds any one of the permissions (the database re-checks the same rule). */
+async function guard(...permissions: Permission[]): Promise<FormState | Session> {
   if (isDemoMode()) return fail("common.demoBanner");
   const session = await getSession();
-  if (!can(session, permission)) return fail("common.noAccess");
+  if (!permissions.some((p) => can(session, p))) return fail("common.noAccess");
   return session;
 }
 const failed = (v: FormState | Session): v is FormState => !("tenant" in v);
@@ -74,7 +75,8 @@ function readLines(f: FormData): unknown[] | null {
 // Items
 // ---------------------------------------------------------------------------
 export async function saveItem(_prev: FormState, f: FormData): Promise<FormState> {
-  const session = await guard("quotations.create");
+  // save_item accepts sales (quotations.create) or store staff (inventory.move).
+  const session = await guard("quotations.create", "inventory.move");
   if (failed(session)) return session;
   const { t } = await getTranslator();
   const hsn = str(f, "hsn");
@@ -96,6 +98,7 @@ export async function saveItem(_prev: FormState, f: FormData): Promise<FormState
   });
   if (error) return keep(f, await fail(error.message.includes("items_sku_key") ? "forms.errors.duplicateCode" : salesErrorKey(error.message)));
   revalidatePath("/sales/items");
+  revalidatePath("/inventory", "layout");
   return { ok: true };
 }
 
@@ -242,8 +245,10 @@ export async function saveQuotation(_prev: FormState, f: FormData): Promise<Form
   if (error || typeof data !== "string") return keep(f, await fail(salesErrorKey(error?.message)));
   revalidatePath("/sales/quotations");
   if (f.get("intent") === "send") {
+    // The draft is already saved: on a send failure go to it anyway (it stays a draft and can be
+    // sent from its page), so submitting this form again cannot create a second quotation.
     const { error: sendError } = await supabase.rpc("send_quotation", { p_quotation: data });
-    if (sendError) return fail(salesErrorKey(sendError.message));
+    if (sendError) console.error(`send_quotation failed: ${sendError.message}`.slice(0, 300));
   }
   redirect(`/sales/quotations/${data}`);
 }

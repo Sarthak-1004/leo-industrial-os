@@ -232,3 +232,24 @@ describe("notifications (NOT-01)", () => {
     expect(await select(ACCOUNTS, "select id from notifications where read_at is null")).toEqual([]);
   });
 });
+
+describe("review fixes: worker", () => {
+  it("a message stuck in sending after its last attempt is failed and the sender is told", async () => {
+    await connectWhatsApp();
+    const id = await reminder(ACCOUNTS);
+    await asOwnerDb("update messages set status = 'sending', attempts = 5, locked_until = now() - interval '1 minute' where id = $1", [id]);
+    const result = await rpc<{ stuck_messages_failed: number }>(null, "worker_tick_sales", { p_key: WORKER_KEY });
+    expect(result.stuck_messages_failed).toBe(1);
+    expect(await message(id)).toMatchObject({ status: "failed" });
+    const notes = await select<{ kind: string }>(ACCOUNTS, "select kind from notifications");
+    expect(notes.map((n) => n.kind)).toContain("message_failed");
+  });
+
+  it("a message still within its lease is left alone", async () => {
+    await connectWhatsApp();
+    const id = await reminder(ACCOUNTS);
+    await asOwnerDb("update messages set status = 'sending', attempts = 5, locked_until = now() + interval '3 minutes' where id = $1", [id]);
+    await rpc(null, "worker_tick_sales", { p_key: WORKER_KEY });
+    expect(await message(id)).toMatchObject({ status: "sending" });
+  });
+});

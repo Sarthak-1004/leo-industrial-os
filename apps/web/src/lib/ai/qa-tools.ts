@@ -76,7 +76,7 @@ export function buildQaTools(session: Session): QaTool[] {
           data: rows.length === 0 ? { found: false } : rows.map((r) => ({
             customer: r.name, outstanding: rupees(r.outstanding), overdue: rupees(r.overdue), oldest_days_overdue: r.oldestDays, open_invoices: r.openInvoices,
             open_promise: r.openPromise ? { amount: rupees(r.openPromise.amount), on: r.openPromise.promisedOn, broken: r.openPromise.broken } : null,
-            last_follow_up: r.lastActivity ? r.lastActivity.occurredAt.slice(0, 10) : null,
+            last_follow_up: r.lastActivity ? r.lastActivity.occurredOn : null,
           })),
           source: { label: rows.length === 1 ? rows[0].name : `Customers matching “${name}”`, href: rows.length === 1 ? `/customers/${rows[0].id}` : "/customers", from: today, to: today },
         };

@@ -1,6 +1,7 @@
 import { can, getSession } from "@/lib/auth/session";
 import { toCsv } from "@/lib/csv";
 import { listStock } from "@/lib/data/inventory";
+import { todayIso } from "@/lib/format";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 /** INV-11: stock CSV, permission-checked and audit-logged before data is returned. */
@@ -18,6 +19,6 @@ export async function GET() {
     ...rows.map((r) => [r.name, r.sku, r.category, r.unit, r.onHand, r.onOrder, r.minStock, r.isLow ? "yes" : ""]),
   ]);
   return new Response(csv, {
-    headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="stock-${new Date().toISOString().slice(0, 10)}.csv"`, "Cache-Control": "no-store" },
+    headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="stock-${todayIso(session.tenant.timezone)}.csv"`, "Cache-Control": "no-store" },
   });
 }

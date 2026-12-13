@@ -97,9 +97,12 @@ export function validateImport(rows: string[][], map: Record<ImportField, number
     if (get("due_date") && !dueDate) rowErrors.push({ row, field: "due_date", problem: "invalid" });
     if (invoiceDate && dueDate && dueDate < invoiceDate) rowErrors.push({ row, field: "due_date", problem: "invalid" });
 
-    // Negative or zero balances (credit notes, advances) are not receivables.
-    const amount = get("amount") ? parseRupeesToPaise(get("amount").replace(/\s*(dr|cr)\.?$/i, "")) : null;
-    if (get("amount") && (amount === null || amount <= 0)) rowErrors.push({ row, field: "amount", problem: "invalid" });
+    // Negative, zero or credit ("Cr") balances (credit notes, advances) are not receivables;
+    // a "Dr" suffix just marks a debit balance, i.e. money the customer owes.
+    const amountRaw = get("amount");
+    const isCredit = /\bcr\.?\s*$/i.test(amountRaw);
+    const amount = amountRaw && !isCredit ? parseRupeesToPaise(amountRaw.replace(/\s*dr\.?\s*$/i, "")) : null;
+    if (amountRaw && (amount === null || amount <= 0)) rowErrors.push({ row, field: "amount", problem: "invalid" });
 
     const ref = get("invoice_ref");
     if (ref && seen.has(ref.toLowerCase())) rowErrors.push({ row, field: "invoice_ref", problem: "duplicate" });

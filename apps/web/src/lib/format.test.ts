@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { amountInWords, daysBetween, formatDate, formatINR, formatINRCompact } from "./format";
+import { amountInWords, daysBetween, formatDate, formatINR, formatINRCompact, zonedLocalToUtc } from "./format";
 
 describe("formatINR", () => {
   it("uses lakh grouping", () => {
@@ -51,4 +51,26 @@ describe("amountInWords", () => {
     [100, "Rupees One Only"],
     [0, "Rupees Zero Only"],
   ])("%i", (paise, words) => expect(amountInWords(paise)).toBe(words));
+});
+
+describe("amountInWords for large amounts", () => {
+  it("spells thousands of crores without gaps", () => {
+    expect(amountInWords(10_000_00_00_000_00)).toBe("Rupees Ten Thousand Crore Only");
+    expect(amountInWords(1_50_00_00_000_00)).toBe("Rupees One Hundred Fifty Crore Only");
+  });
+});
+
+describe("zonedLocalToUtc", () => {
+  it("reads a datetime-local value in the tenant timezone", () => {
+    expect(zonedLocalToUtc("2026-12-14T10:00", "Asia/Kolkata")?.toISOString()).toBe("2026-12-14T04:30:00.000Z");
+    expect(zonedLocalToUtc("2026-12-14T00:15", "Asia/Kolkata")?.toISOString()).toBe("2026-12-13T18:45:00.000Z");
+    expect(zonedLocalToUtc("2026-07-01T09:00", "Europe/London")?.toISOString()).toBe("2026-07-01T08:00:00.000Z");
+  });
+
+  it("rejects malformed or impossible values", () => {
+    expect(zonedLocalToUtc("", "Asia/Kolkata")).toBeNull();
+    expect(zonedLocalToUtc("2026-02-30T10:00", "Asia/Kolkata")).toBeNull();
+    expect(zonedLocalToUtc("2026-12-14 10:00", "Asia/Kolkata")).toBeNull();
+    expect(zonedLocalToUtc("2026-12-14T24:00", "Asia/Kolkata")).toBeNull();
+  });
 });

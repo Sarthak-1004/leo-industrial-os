@@ -1,6 +1,8 @@
 import Link from "next/link";
+import { Suspense } from "react";
+import { PageSkeleton } from "@/components/ui/page-skeleton";
 import { LanguageSwitcher } from "@/components/shell/language-switcher";
-import { BOTTOM_NAV_ITEMS, SIDEBAR_ITEMS } from "@/components/shell/navigation";
+import { BOTTOM_NAV_ITEMS, SIDEBAR_ITEMS, visibleItems } from "@/components/shell/navigation";
 import { Card } from "@/components/ui/card";
 import { Icon } from "@/components/ui/icon";
 import { getTranslator } from "@/i18n/server";
@@ -10,12 +12,20 @@ import { TenantSwitcher } from "@/components/shell/tenant-switcher";
 
 export const metadata = { title: "More" };
 
-export default async function MorePage() {
+export default function MorePage() {
+  // The session and language are per-request data, so they render inside a Suspense boundary.
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <MoreContent />
+    </Suspense>
+  );
+}
+
+async function MoreContent() {
   const [{ locale, t }, session] = await Promise.all([getTranslator(), getSession()]);
   const inBottomNav = new Set(BOTTOM_NAV_ITEMS.map((i) => i.href));
-  const items = SIDEBAR_ITEMS.filter(
-    (i) => !inBottomNav.has(i.href) && (i.href !== "/settings" || can(session, "settings.view")),
-  );
+  // Modules not in the bottom bar (or hidden from it), limited to what this role can open.
+  const items = visibleItems(SIDEBAR_ITEMS, (p) => can(session, p)).filter((i) => !inBottomNav.has(i.href));
 
   return (
     <>

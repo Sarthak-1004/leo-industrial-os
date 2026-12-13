@@ -19,13 +19,14 @@ export type OnboardingLabels = {
 export function OnboardingForm({ labels, defaultLocale }: { labels: OnboardingLabels; defaultLocale: string }) {
   const [state, action, pending] = useActionState(createCompany, {} as FormState);
   const fe = state.fieldErrors ?? {};
+  const v = (name: string, fallback = "") => state.values?.[name] ?? fallback;
 
   return (
     <form action={action} className="flex flex-col gap-md">
       <FormError message={state.error} />
-      <Field label={labels.yourName} name="displayName" autoComplete="name" maxLength={120} />
-      <Field label={labels.name} name="name" required minLength={2} maxLength={120} error={fe.name} />
-      <Field label={labels.legalName} name="legalName" optionalLabel={labels.optional} maxLength={200} />
+      <Field label={labels.yourName} name="displayName" autoComplete="name" maxLength={120} defaultValue={v("displayName")} />
+      <Field label={labels.name} name="name" required minLength={2} maxLength={120} error={fe.name} defaultValue={v("name")} />
+      <Field label={labels.legalName} name="legalName" optionalLabel={labels.optional} maxLength={200} defaultValue={v("legalName")} />
       <Field
         label={labels.gstin}
         name="gstin"
@@ -34,10 +35,11 @@ export function OnboardingForm({ labels, defaultLocale }: { labels: OnboardingLa
         autoCapitalize="characters"
         placeholder="24ABCDE1234F1Z5"
         error={fe.gstin}
+        defaultValue={v("gstin")}
       />
-      <Field label={labels.address} name="address" optionalLabel={labels.optional} maxLength={500} />
+      <Field label={labels.address} name="address" optionalLabel={labels.optional} maxLength={500} defaultValue={v("address")} />
       <Field label={labels.defaultLanguage} name="defaultLocale">
-        <select name="defaultLocale" defaultValue={defaultLocale} className={inputClass}>
+        <select name="defaultLocale" defaultValue={v("defaultLocale", defaultLocale)} className={inputClass}>
           <option value="en">English</option>
           <option value="gu">ગુજરાતી</option>
           <option value="hi">हिंदी</option>

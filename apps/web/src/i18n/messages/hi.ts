@@ -21,7 +21,7 @@ export const hi: Messages = {
   topbar: {
     tallySyncedWhen: "Tally सिंक {when}",
     tallyStale: "{when} से Tally सिंक नहीं",
-    searchPlaceholder: "ग्राहक, बिल, LR, SKU खोजें...",
+    searchPlaceholder: "ग्राहक को नाम, कोड, GSTIN या शहर से खोजें",
     tallySynced: "Tally {minutes} मिनट पहले सिंक हुआ",
     notifications: "सूचनाएं",
     language: "भाषा",

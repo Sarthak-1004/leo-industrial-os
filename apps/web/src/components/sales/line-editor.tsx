@@ -7,7 +7,7 @@ import { fill } from "@/i18n/config";
 import type { Messages } from "@/i18n/messages/en";
 import { formatDay, formatINR } from "@/lib/format";
 import { fetchPriceMemory, type PriceMemory } from "@/lib/sales/actions";
-import { documentTotals, priceLine } from "@/lib/sales/pricing";
+import { documentTotals, GST_RATES, priceLine } from "@/lib/sales/pricing";
 import { parseRupeesToPaise } from "@/lib/validation";
 import { type EditorItem, type EditorLine, toRupees } from "@/lib/sales/lines";
 import { TotalsBlock } from "./totals";
@@ -120,7 +120,7 @@ export function LineEditor({ items, customerId, interstate, initial, labels, tot
                 <td className="py-sm pr-sm"><input aria-label={labels.discount} inputMode="decimal" value={l.discount} onChange={(e) => update(i, { discount: e.target.value })} className={cell} /></td>
                 <td className="py-sm pr-sm">
                   <select aria-label={labels.gst} value={l.gst} onChange={(e) => update(i, { gst: e.target.value })} className={cell}>
-                    {["0", "5", "12", "18", "28"].map((g) => <option key={g} value={g}>{g}%</option>)}
+                    {GST_RATES.map((g) => <option key={g} value={g}>{g}%</option>)}
                   </select>
                 </td>
                 <td className="py-sm pr-sm text-right text-body-sm tabular-nums">{formatINR(priceLine(parsed[i]).taxable)}</td>

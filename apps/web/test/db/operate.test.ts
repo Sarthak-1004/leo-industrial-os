@@ -168,3 +168,21 @@ describe("job work (JOB-01…05)", () => {
     expect(await expectDbError(rpc(STORE, "create_job_work_challan", { p_tenant: tenant, p: JSON.stringify({ supplier_id: plain, process: "Grinding", lines: [{ item_id: acid, qty: 5, unit: "kg" }] }) }))).toContain("choose a job worker");
   });
 });
+
+describe("review fixes: job-worker locations", () => {
+  it("job workers with long or identical names can each receive challans", async () => {
+    const longName = `Shree Ambica Chemical Processing and Job Work Industries Private Limited ${"X".repeat(40)}`;
+    const a = await rpc<string>(STORE, "save_supplier", { p_tenant: tenant, p_supplier: null, p: JSON.stringify({ name: longName, is_job_worker: true }) });
+    const b = await rpc<string>(STORE, "save_supplier", { p_tenant: tenant, p_supplier: null, p: JSON.stringify({ name: "Shiv Processors", is_job_worker: true }) });
+    const c = await rpc<string>(STORE, "save_supplier", { p_tenant: tenant, p_supplier: null, p: JSON.stringify({ name: "Shiv Processors", is_job_worker: true }) });
+    await move({ type: "receipt", qty: 30 });
+    for (const worker of [a, b, c]) {
+      await rpc<string>(STORE, "create_job_work_challan", { p_tenant: tenant, p: JSON.stringify({ supplier_id: worker, process: "Grinding", lines: [{ item_id: acid, qty: 10, unit: "kg" }] }) });
+    }
+    const locations = await sql("select name from locations where kind = 'job_worker' order by created_at");
+    expect(locations).toHaveLength(3);
+    expect(locations.every((l) => String(l.name).length <= 80)).toBe(true);
+    expect(new Set(locations.map((l) => String(l.name).toLowerCase())).size).toBe(3);
+    expect(String(locations[1].name)).toBe("At job worker: Shiv Processors");
+  });
+});

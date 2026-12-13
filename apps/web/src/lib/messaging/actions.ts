@@ -8,9 +8,12 @@ import { dbErrorKey } from "@/lib/auth/db-errors";
 import type { Permission } from "@/lib/auth/permissions";
 import { can, getSession, type Session } from "@/lib/auth/session";
 import { newInviteToken } from "@/lib/auth/tokens";
+import { keepSubmitted } from "@/lib/form-values";
+import { zonedLocalToUtc } from "@/lib/format";
 import { appOrigin } from "@/lib/origin";
 import { isDemoMode } from "@/lib/supabase/env";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { sendQueuedSoon } from "@/lib/worker/send-soon";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -42,8 +45,9 @@ export async function queueReminder(_prev: ReminderState, formData: FormData): P
   if (!UUID.test(customerId) || !UUID.test(contactId) || !["polite", "firm", "msme"].includes(tone) || !["en", "gu", "hi"].includes(language)) {
     return fail("common.unexpectedError");
   }
-  const sendAt = when ? new Date(when) : null;
-  if (sendAt && Number.isNaN(sendAt.getTime())) return fail("forms.errors.invalidDate");
+  // The picker shows the company's local time; read it in the tenant timezone, not the server's.
+  const sendAt = when ? zonedLocalToUtc(when, session.tenant.timezone) : null;
+  if (when && !sendAt) return fail("forms.errors.invalidDate");
 
   const supabase = await createSupabaseServerClient();
   const { data: id, error } = await supabase.rpc("queue_reminder", {
@@ -58,6 +62,7 @@ export async function queueReminder(_prev: ReminderState, formData: FormData): P
   const { data: m } = await supabase.from("messages").select("status, block_reason").eq("id", id).single();
   revalidatePath(`/customers/${customerId}`);
   const row = (m ?? {}) as { status?: string; block_reason?: string };
+  if (row.status === "queued") sendQueuedSoon();
   return { ok: row.status !== "blocked", status: row.status, blockReason: row.block_reason ?? undefined };
 }
 
@@ -123,6 +128,7 @@ export async function queueBulkReminders(customerIds: string[]): Promise<FormSta
   const { data, error } = await supabase.rpc("queue_bulk_reminders", { p_tenant: session.tenant.id, p_customers: ids, p_tone: "polite" });
   if (error) return fail(dbErrorKey(error.message));
   const r = data as { queued: number; blocked: Record<string, number> };
+  if (r.queued > 0) sendQueuedSoon();
   revalidatePath("/collections");
   return { ok: true, queued: r.queued, blocked: Object.values(r.blocked ?? {}).reduce((s, n) => s + n, 0) };
 }
@@ -140,7 +146,7 @@ export async function saveMessagingSettings(_prev: FormState, formData: FormData
   if (upi && !/^[A-Za-z0-9._-]{2,200}@[A-Za-z][A-Za-z0-9.]{1,63}$/.test(upi)) errors.upiVpa = t("whatsapp.errors.invalidUpi");
   if (phoneId && !/^\d{5,30}$/.test(phoneId)) errors.phoneNumberId = t("whatsapp.errors.invalidPhoneId");
   if (display && !/^\d{10,15}$/.test(display)) errors.displayNumber = t("whatsapp.errors.invalidDisplay");
-  if (Object.keys(errors).length) return { fieldErrors: errors };
+  if (Object.keys(errors).length) return keepSubmitted(formData, { fieldErrors: errors });
 
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase.rpc("update_messaging_settings", {
@@ -155,7 +161,7 @@ export async function saveMessagingSettings(_prev: FormState, formData: FormData
       msme_template_enabled: formData.get("msmeTemplateEnabled") === "on",
     },
   });
-  if (error) return fail(dbErrorKey(error.message));
+  if (error) return keepSubmitted(formData, await fail(dbErrorKey(error.message)));
   revalidatePath("/settings/whatsapp");
   return { ok: true, message: t("whatsapp.saved") };
 }
@@ -170,7 +176,7 @@ export async function saveReminderRules(_prev: FormState, formData: FormData): P
     .filter(Boolean)
     .map(Number);
   if (offsets.length === 0 || offsets.length > 8 || offsets.some((n) => !Number.isInteger(n) || n < -30 || n > 120)) {
-    return { fieldErrors: { offsets: t("whatsapp.errors.invalidOffsets") } };
+    return keepSubmitted(formData, { fieldErrors: { offsets: t("whatsapp.errors.invalidOffsets") } });
   }
   const intent = String(formData.get("intent") ?? "save");
   const reviewed = formData.get("reviewed") === "on";

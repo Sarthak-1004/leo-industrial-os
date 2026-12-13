@@ -8,6 +8,7 @@ import { dbErrorKey } from "@/lib/auth/db-errors";
 import { isRole } from "@/lib/auth/permissions";
 import { can, getSession } from "@/lib/auth/session";
 import { newInviteToken } from "@/lib/auth/tokens";
+import { keepSubmitted } from "@/lib/form-values";
 import { appOrigin } from "@/lib/origin";
 import { isDemoMode } from "@/lib/supabase/env";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -41,7 +42,7 @@ export async function updateCompany(_prev: FormState, formData: FormData): Promi
     for (const issue of parsed.error.issues) {
       fieldErrors[String(issue.path[0])] = t(`company.errors.${issue.message}` as MessageKey);
     }
-    return { fieldErrors };
+    return keepSubmitted(formData, { fieldErrors });
   }
 
   const d = parsed.data;
@@ -57,7 +58,7 @@ export async function updateCompany(_prev: FormState, formData: FormData): Promi
     p_msme_category: d.msmeCategory,
     p_default_locale: d.defaultLocale,
   });
-  if (error) return fail(dbErrorKey(error.message));
+  if (error) return keepSubmitted(formData, await fail(dbErrorKey(error.message)));
   revalidatePath("/", "layout");
   const { t } = await getTranslator();
   return { ok: true, message: t("common.saved") };

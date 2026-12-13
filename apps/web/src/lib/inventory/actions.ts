@@ -11,6 +11,7 @@ import { newInviteToken } from "@/lib/auth/tokens";
 import { appOrigin } from "@/lib/origin";
 import { isDemoMode } from "@/lib/supabase/env";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { sendQueuedSoon } from "@/lib/worker/send-soon";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -184,6 +185,7 @@ export async function recordDispatch(_prev: FormState, f: FormData): Promise<For
   }
   revalidatePath(`/sales/orders/${order}`);
   revalidatePath("/inventory", "layout");
+  sendQueuedSoon(); // the customer's dispatch message (ORD-09), if one was queued
   return { ok: true };
 }
 
@@ -196,6 +198,7 @@ export async function reverseDispatch(_prev: FormState, f: FormData): Promise<Fo
   const { error } = await supabase.rpc("reverse_dispatch", { p_dispatch: id, p_reason: str(f, "reason") });
   if (error) return fail(stockErrorKey(error.message));
   revalidatePath(`/sales/orders/${str(f, "orderId")}`);
+  revalidatePath("/inventory", "layout");
   return { ok: true };
 }
 

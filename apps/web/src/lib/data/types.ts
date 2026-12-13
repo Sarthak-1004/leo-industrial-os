@@ -24,7 +24,8 @@ export type ActivityKind = "call" | "visit" | "whatsapp" | "email" | "note" | "p
 export type ActivityOutcome = "reached" | "no_answer" | "promised" | "disputed" | "will_pay" | "wrong_number" | "other";
 export type PromiseStatus = "open" | "kept" | "cancelled" | "broken";
 
-export type LastActivity = { kind: ActivityKind; outcome: ActivityOutcome | null; occurredAt: string };
+/** `occurredOn` is the calendar date in the tenant's timezone ("YYYY-MM-DD"); `occurredAt` the UTC timestamp. */
+export type LastActivity = { kind: ActivityKind; outcome: ActivityOutcome | null; occurredAt: string; occurredOn: string };
 export type OpenPromise = { id: string; promisedOn: string; amount: number; broken: boolean };
 
 export type CustomerBalance = {

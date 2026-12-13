@@ -24,7 +24,9 @@ const NEXT: Record<PoStatus, PoStatus[]> = {
 export function PoStatusControls({ poId, status, canApprove, labels }: { poId: string; status: PoStatus; canApprove: boolean; labels: Messages["purchasing"] }) {
   const [state, action, pending] = useActionState(setPoStatus, {} as FormState);
   const options = NEXT[status].filter((s) => s !== "approved" || canApprove);
-  const [next, setNext] = useState<PoStatus | "">(options[0] ?? "");
+  const [chosen, setNext] = useState<PoStatus | "">(options[0] ?? "");
+  // After a status change the options change too; a stale choice would submit no status at all.
+  const next = chosen && options.includes(chosen) ? chosen : (options[0] ?? "");
   if (NEXT[status].length === 0) return null;
   const verb: Partial<Record<PoStatus, string>> = { approved: labels.approve, sent: labels.send, closed: labels.close, cancelled: labels.cancel };
   const needsReason = (next === "cancelled" || next === "closed") && status !== "received";
