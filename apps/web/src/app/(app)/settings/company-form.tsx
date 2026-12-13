@@ -36,6 +36,8 @@ export type CompanyLabels = {
 export function CompanyForm({ values, labels, readOnly }: { values: Values; labels: CompanyLabels; readOnly: boolean }) {
   const [state, action, pending] = useActionState(updateCompany, {} as FormState);
   const fe = state.fieldErrors ?? {};
+  // After a failed save, show what was typed rather than the stored values.
+  const v = (name: keyof Values) => state.values?.[name] ?? values[name];
 
   return (
     <Card>
@@ -49,18 +51,18 @@ export function CompanyForm({ values, labels, readOnly }: { values: Values; labe
               </p>
             )}
           </div>
-          <Field label={labels.name} name="name" defaultValue={values.name} required maxLength={120} error={fe.name} />
+          <Field label={labels.name} name="name" defaultValue={v("name")} required maxLength={120} error={fe.name} />
           <Field
             label={labels.legalName}
             name="legalName"
-            defaultValue={values.legalName}
+            defaultValue={v("legalName")}
             optionalLabel={labels.optional}
             maxLength={200}
           />
           <Field
             label={labels.gstin}
             name="gstin"
-            defaultValue={values.gstin}
+            defaultValue={v("gstin")}
             optionalLabel={labels.optional}
             maxLength={15}
             autoCapitalize="characters"
@@ -69,7 +71,7 @@ export function CompanyForm({ values, labels, readOnly }: { values: Values; labe
           <Field
             label={labels.udyam}
             name="udyamNumber"
-            defaultValue={values.udyamNumber}
+            defaultValue={v("udyamNumber")}
             optionalLabel={labels.optional}
             placeholder="UDYAM-GJ-01-1234567"
             maxLength={19}
@@ -77,7 +79,7 @@ export function CompanyForm({ values, labels, readOnly }: { values: Values; labe
             error={fe.udyamNumber}
           />
           <Field label={labels.msmeCategory} name="msmeCategory">
-            <select name="msmeCategory" defaultValue={values.msmeCategory} className={inputClass}>
+            <select name="msmeCategory" defaultValue={v("msmeCategory")} className={inputClass}>
               <option value="">{labels.msmeNone}</option>
               <option value="micro">{labels.micro}</option>
               <option value="small">{labels.small}</option>
@@ -85,7 +87,7 @@ export function CompanyForm({ values, labels, readOnly }: { values: Values; labe
             </select>
           </Field>
           <Field label={labels.defaultLanguage} name="defaultLocale">
-            <select name="defaultLocale" defaultValue={values.defaultLocale} className={inputClass}>
+            <select name="defaultLocale" defaultValue={v("defaultLocale")} className={inputClass}>
               <option value="en">English</option>
               <option value="gu">ગુજરાતી</option>
               <option value="hi">हिंदी</option>
@@ -94,7 +96,7 @@ export function CompanyForm({ values, labels, readOnly }: { values: Values; labe
           <Field
             label={labels.address}
             name="address"
-            defaultValue={values.address}
+            defaultValue={v("address")}
             optionalLabel={labels.optional}
             maxLength={500}
             className="md:col-span-2"

@@ -59,7 +59,7 @@ export function CollectionsTable({ rows, members, today, msme, canAssign, canRem
 
   const lastAction = (r: CustomerBalance) => {
     if (!r.lastActivity) return "—";
-    const days = daysBetweenIso(r.lastActivity.occurredAt.slice(0, 10), today);
+    const days = daysBetweenIso(r.lastActivity.occurredOn, today);
     const what = [labels.kinds[r.lastActivity.kind], r.lastActivity.outcome && labels.outcomes[r.lastActivity.outcome]].filter(Boolean).join(" · ");
     return `${what} · ${days <= 0 ? labels.agoToday : fill(labels.ago, { count: days })}`;
   };

@@ -2,6 +2,9 @@
  * Same arithmetic as app.price_line / app.document_totals in the database, for live previews.
  * The database recalculates on save and is the only source of stored totals.
  */
+/** GST rates an item may carry: the same set as the items.gst_rate check in the database. */
+export const GST_RATES = ["0", "0.1", "0.25", "1.5", "3", "5", "12", "18", "28"] as const;
+
 export type PricedInput = { qty: number; ratePaise: number; discountPct: number; gstRate: number };
 
 /** Postgres round(): half away from zero. */

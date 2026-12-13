@@ -23,9 +23,11 @@ export async function runSync(tally: TallyClient, api: LeoApi, config: Connector
     await fetchBills(tally, company),
     await fetchReceipts(tally, company, config.since.vouchers_alter_id),
   ];
+  // reduce, not Math.max(...list): spreading 100k+ vouchers as arguments overflows the call stack.
+  const highest = (start: number, rows: { alter_id: number }[]) => rows.reduce((max, r) => (r.alter_id > max ? r.alter_id : max), start);
   const watermarks = {
-    ledgers_alter_id: Math.max(config.since.ledgers_alter_id, ...ledgers.map((l) => l.alter_id)),
-    vouchers_alter_id: Math.max(config.since.vouchers_alter_id, ...receipts.map((r) => r.alter_id)),
+    ledgers_alter_id: highest(config.since.ledgers_alter_id, ledgers),
+    vouchers_alter_id: highest(config.since.vouchers_alter_id, receipts),
   };
 
   const { run_id } = await api.startRun(randomUUID(), company, full);

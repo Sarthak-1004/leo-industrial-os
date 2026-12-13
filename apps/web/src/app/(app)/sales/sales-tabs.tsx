@@ -18,7 +18,7 @@ async function Tabs() {
     can(session, "enquiries.view") && { href: "/sales/enquiries", label: t("sales.tabs.enquiries") },
     can(session, "quotations.view") && { href: "/sales/quotations", label: t("sales.tabs.quotations") },
     can(session, "orders.view") && { href: "/sales/orders", label: t("sales.tabs.orders") },
-    can(session, "quotations.create") && { href: "/sales/items", label: t("sales.tabs.items") },
+    (can(session, "quotations.create") || can(session, "inventory.move")) && { href: "/sales/items", label: t("sales.tabs.items") },
   ].filter((x): x is { href: string; label: string } => Boolean(x));
   return <SalesTabLinks tabs={tabs} ariaLabel={t("sales.title")} />;
 }

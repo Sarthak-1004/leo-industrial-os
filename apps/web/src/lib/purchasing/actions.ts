@@ -138,7 +138,7 @@ export async function savePurchaseOrder(_prev: FormState, f: FormData): Promise<
   });
   if (error) return keep(f, await failDb(error.message));
   revalidatePath("/purchasing", "layout");
-  redirect(`/purchasing/${String(data)}`);
+  redirect(`/purchasing/orders/${String(data)}`);
 }
 
 export async function setPoStatus(_prev: FormState, f: FormData): Promise<FormState> {
@@ -150,7 +150,7 @@ export async function setPoStatus(_prev: FormState, f: FormData): Promise<FormSt
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase.rpc("set_po_status", { p_po: id, p_status: status, p_note: str(f, "note") || null });
   if (error) return failDb(error.message);
-  revalidatePath(`/purchasing/${id}`);
+  revalidatePath(`/purchasing/orders/${id}`);
   revalidatePath("/purchasing");
   return { ok: true };
 }
@@ -187,7 +187,7 @@ export async function recordGoodsReceipt(_prev: FormState, f: FormData): Promise
     },
   });
   if (error) return failDb(error.message);
-  revalidatePath(`/purchasing/${po}`);
+  revalidatePath(`/purchasing/orders/${po}`);
   revalidatePath("/inventory", "layout");
   return { ok: true };
 }
@@ -204,7 +204,7 @@ export async function sharePoLink(_prev: LinkState, f: FormData): Promise<LinkSt
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase.rpc("create_po_link", { p_po: po, p_token_hash: hash });
   if (error) return failDb(error.message);
-  revalidatePath(`/purchasing/${po}`);
+  revalidatePath(`/purchasing/orders/${po}`);
   return { ok: true, url: `${await appOrigin()}/po/${token}` };
 }
 

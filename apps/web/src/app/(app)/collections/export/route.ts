@@ -2,6 +2,7 @@ import { getTranslator } from "@/i18n/server";
 import { can, getSession } from "@/lib/auth/session";
 import { toCsv } from "@/lib/csv";
 import { listCustomerBalances } from "@/lib/data/collections";
+import { todayIso } from "@/lib/format";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 /**
@@ -30,7 +31,7 @@ export async function GET() {
       r.nextMsmeDeadline, r.nextActionOn,
     ]),
   ]);
-  const date = new Date().toISOString().slice(0, 10);
+  const date = todayIso(session.tenant.timezone);
   return new Response(csv, {
     headers: {
       "Content-Type": "text/csv; charset=utf-8",

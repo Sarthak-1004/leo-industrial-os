@@ -202,3 +202,24 @@ describe("permission matrix", () => {
     expect(actual).toEqual(expected);
   });
 });
+
+describe("review fixes: invitations", () => {
+  it("accepting an invitation never demotes an owner", async () => {
+    await rpc(OWNER_A, "create_invitation", {
+      p_tenant: tenantA, p_phone: "919825041820", p_email: null, p_role: "read_only", p_token_hash: hash("self"),
+    });
+    await rpc(OWNER_A, "accept_invitation", { p_token_hash: hash("self") });
+    const [me] = await select<{ role: string; status: string }>(OWNER_A, "select role, status from memberships where user_id = $1", [OWNER_A]);
+    expect(me).toEqual({ role: "owner", status: "active" });
+  });
+
+  it("an invitation still sets the role of a member who is not an owner", async () => {
+    const id = await inviteAndAccept("sales_executive", "919909455219", SALES);
+    await rpc(OWNER_A, "create_invitation", {
+      p_tenant: tenantA, p_phone: "919909455219", p_email: null, p_role: "accounts", p_token_hash: hash("again"),
+    });
+    await rpc(SALES, "accept_invitation", { p_token_hash: hash("again") });
+    const [m] = await select<{ role: string }>(OWNER_A, "select role from memberships where id = $1", [id]);
+    expect(m.role).toBe("accounts");
+  });
+});

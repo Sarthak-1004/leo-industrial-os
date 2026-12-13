@@ -257,3 +257,33 @@ describe("freshness (DASH-04)", () => {
     expect(await rpc(OTHER_OWNER, "tally_status", { p_tenant: tenant })).toBeNull();
   });
 });
+
+describe("review fixes: sync", () => {
+  it("a bill that fails to apply keeps its outstanding instead of being marked settled", async () => {
+    await activate();
+    // The party's ledger can no longer be matched, so its bill fails on the next run.
+    await db.query("reset role");
+    await db.query("update customers set tally_name = 'Patel Chemicals (old)' where tally_name = 'Patel Chemicals'");
+    const result = await runSync({ bills: bills() });
+    expect(result.counts).toMatchObject({ bills_failed: 1, bills_unchanged: 1 });
+    expect((await balances()).find((b) => b.invoice_ref === "SI/0891")).toMatchObject({ balance_paise: 185_000_00, status: "part_paid" });
+  });
+
+  it("a staged preview answers the sync request, so the connector does not re-read Tally every minute", async () => {
+    await connect();
+    const before = await select<{ sync_requested_at: string | null }>(OWNER, "select sync_requested_at from tally_connectors where revoked_at is null");
+    expect(before[0].sync_requested_at).not.toBeNull();
+    expect((await runSync({ ledgers, bills: bills() })).status).toBe("staged");
+    const after = await select<{ sync_requested_at: string | null }>(OWNER, "select sync_requested_at from tally_connectors where revoked_at is null");
+    expect(after[0].sync_requested_at).toBeNull();
+  });
+
+  it("a failed run also answers the sync request", async () => {
+    await activate();
+    await rpc(OWNER, "request_tally_sync", { p_tenant: tenant });
+    const run = await rpc<string>(null, "connector_start_run", { p_key: key, p_run_key: "run-failing-1", p_company: COMPANY, p_full: false });
+    await rpc(null, "connector_finish_run", { p_key: key, p_run: run, p_ok: false, p_error: "Tally closed", p_watermarks: null });
+    const [c] = await select<{ sync_requested_at: string | null; last_error: string }>(OWNER, "select sync_requested_at, last_error from tally_connectors where revoked_at is null");
+    expect(c).toEqual({ sync_requested_at: null, last_error: "Tally closed" });
+  });
+});

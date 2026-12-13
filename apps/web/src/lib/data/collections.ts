@@ -122,7 +122,7 @@ export function applyView(rows: CustomerBalance[], view: CollectionsView, today:
     case "msme":
       return rows.filter((r) => r.nextMsmeDeadline && r.nextMsmeDeadline <= addDaysIso(today, 7));
     case "not_contacted":
-      return rows.filter((r) => r.overdue > 0 && (!r.lastActivity || r.lastActivity.occurredAt.slice(0, 10) < cutoff));
+      return rows.filter((r) => r.overdue > 0 && (!r.lastActivity || r.lastActivity.occurredOn < cutoff));
     case "mine":
       return rows.filter((r) => r.collectorId === userId);
     default:
@@ -178,6 +178,8 @@ export async function listCustomerBalances(session: Session, options: ListOption
         kind: a.kind as LastActivity["kind"],
         outcome: (a.outcome as LastActivity["outcome"]) ?? null,
         occurredAt: String(a.occurred_at),
+        // The day in the company's timezone: a 01:00 IST call is "today", not yesterday (UTC).
+        occurredOn: todayIso(session.tenant.timezone, new Date(String(a.occurred_at))),
       });
     }
   }

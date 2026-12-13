@@ -88,7 +88,13 @@ export async function confirmDraft(_prev: FormState, f: FormData): Promise<FormS
     .filter(Boolean)
     .slice(0, 30)
     .map((description) => ({ description }));
-  const original = JSON.parse(str(f, "originalLines") || "[]") as unknown[];
+  let original: unknown[] = [];
+  try {
+    const parsed: unknown = JSON.parse(str(f, "originalLines") || "[]");
+    if (Array.isArray(parsed)) original = parsed.slice(0, 30);
+  } catch {
+    // A damaged hidden field only loses the extracted lines; the typed items below still apply.
+  }
   const keepLines = str(f, "items") === str(f, "originalItems");
   const amount = str(f, "promiseAmount");
   const phone = str(f, "prospectPhone");

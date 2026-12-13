@@ -36,7 +36,10 @@ export function EnquiryControls({ enquiryId, stage, today, labels, stageLabels }
             </select>
           </Field>
           {next === "lost" && <Field label={labels.lostReason} name="lostReason" required maxLength={500} />}
-          {!closed && next !== "on_hold" && <Field label={labels.nextFollowUp} name="next" type="date" min={today} />}
+          {/* Re-opening (from on hold, won or lost) has no follow-up date to keep, so one is required (ENQ-04). */}
+          {!closed && next !== "on_hold" && (
+            <Field label={labels.nextFollowUp} name="next" type="date" min={today} required={stage === "on_hold" || stage === "won" || stage === "lost"} />
+          )}
           <Field label={labels.note} name="note" maxLength={2000} />
           <FormError message={moveState.error} />
           <div><Button type="submit" variant="primary" disabled={moving || (next === stage && stage !== "on_hold")}>{labels.move}</Button></div>

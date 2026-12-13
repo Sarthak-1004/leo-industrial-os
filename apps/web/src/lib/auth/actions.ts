@@ -6,6 +6,7 @@ import type { MessageKey } from "@/i18n/config";
 import { getTranslator } from "@/i18n/server";
 import { isDemoMode } from "@/lib/supabase/env";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { keepSubmitted } from "@/lib/form-values";
 import { companySchema } from "@/lib/validation";
 import { dbErrorKey } from "./db-errors";
 import { getSession, TENANT_COOKIE } from "./session";
@@ -54,7 +55,7 @@ export async function createCompany(_prev: FormState, formData: FormData): Promi
     for (const issue of parsed.error.issues) {
       fieldErrors[String(issue.path[0])] = t(`company.errors.${issue.message}` as MessageKey);
     }
-    return { fieldErrors };
+    return keepSubmitted(formData, { fieldErrors });
   }
 
   const supabase = await createSupabaseServerClient();
@@ -73,7 +74,7 @@ export async function createCompany(_prev: FormState, formData: FormData): Promi
     p_address: parsed.data.address ?? null,
     p_default_locale: parsed.data.defaultLocale,
   });
-  if (error || typeof tenantId !== "string") return fail(dbErrorKey(error?.message));
+  if (error || typeof tenantId !== "string") return keepSubmitted(formData, await fail(dbErrorKey(error?.message)));
 
   (await cookies()).set(TENANT_COOKIE, tenantId, tenantCookieOptions);
   redirect("/");

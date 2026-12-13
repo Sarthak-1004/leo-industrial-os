@@ -8,7 +8,7 @@ import { getUnreadCount } from "@/lib/data/messaging";
 import { getTallyStatus } from "@/lib/data/tally";
 import { ago, isStale } from "@/lib/relative-time";
 import { LanguageSwitcher } from "./language-switcher";
-import { BOTTOM_NAV_ITEMS, SIDEBAR_ITEMS } from "./navigation";
+import { BOTTOM_NAV_ITEMS, SIDEBAR_ITEMS, visibleItems } from "./navigation";
 import { BottomNav, SidebarNav } from "./sidebar-nav";
 import { TenantSwitcher } from "./tenant-switcher";
 
@@ -36,10 +36,9 @@ export async function AppShell({ children }: { children: ReactNode }) {
   const [{ locale, t }, session] = await Promise.all([getTranslator(), getSession()]);
   const { tenant, user } = session;
   const [tally, unread] = await Promise.all([getTallyStatus(session), getUnreadCount(session)]);
-  const sidebarItems = SIDEBAR_ITEMS.filter((i) => i.href !== "/settings" || can(session, "settings.view")).map(
-    (i) => ({ href: i.href, icon: i.icon, label: t(i.labelKey) }),
-  );
-  const bottomItems = BOTTOM_NAV_ITEMS.map((i) => ({ href: i.href, icon: i.icon, label: t(i.labelKey) }));
+  const allowed = (p: Parameters<typeof can>[1]) => can(session, p);
+  const sidebarItems = visibleItems(SIDEBAR_ITEMS, allowed).map((i) => ({ href: i.href, icon: i.icon, label: t(i.labelKey) }));
+  const bottomItems = visibleItems(BOTTOM_NAV_ITEMS, allowed).map((i) => ({ href: i.href, icon: i.icon, label: t(i.labelKey) }));
   // DASH-04: data freshness is always visible once Tally is connected.
   const tallyStale = tally?.enabled ? isStale(tally.lastSuccessAt) : false;
   const syncLabel = tally?.enabled
@@ -86,15 +85,24 @@ export async function AppShell({ children }: { children: ReactNode }) {
             <LeoMark />
             <span className="truncate text-title-md">{tenant.name}</span>
           </div>
-          <label className="hidden w-96 items-center gap-sm rounded-md border border-border bg-canvas px-sm py-xs lg:flex">
-            <Icon name="search" className="text-[18px] text-text-muted" />
-            <span className="sr-only">{t("topbar.searchPlaceholder")}</span>
-            <input
-              type="search"
-              placeholder={t("topbar.searchPlaceholder")}
-              className="flex-1 border-0 bg-transparent p-0 text-body-sm outline-none placeholder:text-text-muted"
-            />
-          </label>
+          {can(session, "customers.view") ? (
+            // Quick search opens the customer list filtered by name, code, GSTIN or city.
+            <form action="/customers" method="get" role="search" className="hidden lg:flex">
+              <label className="flex w-96 items-center gap-sm rounded-md border border-border bg-canvas px-sm py-xs focus-within:border-kesarix-orange">
+                <Icon name="search" className="text-[18px] text-text-muted" />
+                <span className="sr-only">{t("topbar.searchPlaceholder")}</span>
+                <input
+                  type="search"
+                  name="q"
+                  maxLength={60}
+                  placeholder={t("topbar.searchPlaceholder")}
+                  className="flex-1 border-0 bg-transparent p-0 text-body-sm outline-none placeholder:text-text-muted"
+                />
+              </label>
+            </form>
+          ) : (
+            <span className="hidden lg:block" />
+          )}
           <div className="flex items-center gap-sm lg:gap-md">
             {syncLabel && (
               <span className="hidden sm:inline-flex">

@@ -88,6 +88,32 @@ export function daysBetweenIso(from: string, to: string): number {
   return (Date.parse(`${to.slice(0, 10)}T00:00:00Z`) - Date.parse(`${from.slice(0, 10)}T00:00:00Z`)) / 86_400_000;
 }
 
+/**
+ * A wall-clock time typed in the tenant's timezone ("YYYY-MM-DDTHH:mm" from a datetime-local
+ * input) → the UTC instant. `new Date(local)` would read it in the server's own timezone instead.
+ * Returns null for anything that is not a valid local date-time.
+ */
+export function zonedLocalToUtc(local: string, timeZone: string = DEFAULT_TIMEZONE): Date | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?$/.exec(local.trim());
+  if (!m) return null;
+  const [year, month, day, hour, minute, second = "0"] = m.slice(1).map((v) => v ?? "0");
+  const wall = Date.UTC(+year, +month - 1, +day, +hour, +minute, +second);
+  const check = new Date(wall);
+  if (check.getUTCMonth() !== +month - 1 || check.getUTCDate() !== +day || +hour > 23 || +minute > 59) return null;
+  // Offset of the zone at a given instant, in ms (wall time there minus UTC).
+  const offsetAt = (instant: number) => {
+    const parts = new Intl.DateTimeFormat("en-US", {
+      timeZone, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit",
+    }).formatToParts(new Date(instant));
+    const get = (type: Intl.DateTimeFormatPartTypes) => Number(parts.find((p) => p.type === type)?.value ?? 0);
+    return Date.UTC(get("year"), get("month") - 1, get("day"), get("hour"), get("minute"), get("second")) - instant;
+  };
+  // Two passes settle the offset across a daylight-saving change (none in India, but be correct).
+  let utc = wall - offsetAt(wall);
+  utc = wall - offsetAt(utc);
+  return new Date(utc);
+}
+
 /** Adds days to a calendar date ("YYYY-MM-DD"). */
 export function addDaysIso(isoDate: string, days: number): string {
   return new Date(Date.parse(`${isoDate.slice(0, 10)}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
@@ -106,23 +132,28 @@ function belowThousand(n: number): string {
   return [h ? `${ONES[h]} Hundred` : "", r ? belowHundred(r) : ""].filter(Boolean).join(" ");
 }
 
-/** "Rupees Eleven Lakh Three Thousand Three Hundred Only" (Indian numbering: crore, lakh, thousand). */
-export function amountInWords(paise: number): string {
-  assertPaise(paise);
-  const rupees = Math.floor(Math.abs(paise) / PAISE_PER_RUPEE);
-  const p = Math.abs(paise) % PAISE_PER_RUPEE;
+/** Whole number in Indian words; counts of crores are themselves spelled in lakh/thousand. */
+function indianWords(n: number): string {
   const parts: string[] = [];
-  let r = rupees;
+  let r = n;
   const crore = Math.floor(r / CRORE);
   r %= CRORE;
   const lakh = Math.floor(r / LAKH);
   r %= LAKH;
   const thousand = Math.floor(r / 1000);
   r %= 1000;
-  if (crore) parts.push(`${crore >= 100 ? belowThousand(crore) : belowHundred(crore)} Crore`);
+  if (crore) parts.push(`${indianWords(crore)} Crore`);
   if (lakh) parts.push(`${belowHundred(lakh)} Lakh`);
   if (thousand) parts.push(`${belowHundred(thousand)} Thousand`);
   if (r) parts.push(belowThousand(r));
-  const words = `Rupees ${parts.join(" ") || "Zero"}`;
+  return parts.join(" ");
+}
+
+/** "Rupees Eleven Lakh Three Thousand Three Hundred Only" (Indian numbering: crore, lakh, thousand). */
+export function amountInWords(paise: number): string {
+  assertPaise(paise);
+  const rupees = Math.floor(Math.abs(paise) / PAISE_PER_RUPEE);
+  const p = Math.abs(paise) % PAISE_PER_RUPEE;
+  const words = `Rupees ${indianWords(rupees) || "Zero"}`;
   return `${paise < 0 ? "Minus " : ""}${words}${p ? ` and ${belowHundred(p)} Paise` : ""} Only`;
 }

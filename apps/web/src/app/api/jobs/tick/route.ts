@@ -3,14 +3,18 @@ import { runWorker } from "@/lib/worker/run";
 import { workerDeps } from "@/lib/worker/deps";
 
 /**
- * Cron entry point (every 5 minutes, see vercel.json): schedules reminders, digests and
- * notifications, then sends what is due. Authenticated with CRON_SECRET (Vercel sends it as a
- * bearer token automatically).
+ * Cron entry point (see vercel.json: daily on Vercel Hobby, every 5 minutes on Pro): schedules
+ * reminders, digests and notifications, then sends what is due. Manual reminders and dispatch
+ * messages are also sent right away by the action that queued them (lib/worker/send-soon.ts).
+ * Authenticated with CRON_SECRET (Vercel sends it as a bearer token automatically).
  */
 async function handle(request: Request) {
   const secret = process.env.CRON_SECRET ?? "";
   const given = request.headers.get("authorization")?.replace(/^Bearer /, "") ?? "";
-  const ok = secret.length >= 16 && given.length === secret.length && timingSafeEqual(Buffer.from(given), Buffer.from(secret));
+  const a = Buffer.from(given);
+  const b = Buffer.from(secret);
+  // Compare byte lengths: timingSafeEqual throws (500) on unequal buffers, e.g. a non-ASCII token.
+  const ok = secret.length >= 16 && a.length === b.length && timingSafeEqual(a, b);
   if (!ok) return Response.json({ error: "unauthorized" }, { status: 401 });
   try {
     const result = await runWorker(await workerDeps());

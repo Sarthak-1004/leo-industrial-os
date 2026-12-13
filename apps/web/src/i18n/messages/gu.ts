@@ -21,7 +21,7 @@ export const gu: Messages = {
   topbar: {
     tallySyncedWhen: "Tally સિંક {when}",
     tallyStale: "{when} થી Tally સિંક નથી",
-    searchPlaceholder: "ગ્રાહક, બિલ, LR, SKU શોધો...",
+    searchPlaceholder: "ગ્રાહકને નામ, કોડ, GSTIN અથવા શહેરથી શોધો",
     tallySynced: "Tally {minutes} મિનિટ પહેલાં સિંક થયું",
     notifications: "સૂચનાઓ",
     language: "ભાષા",

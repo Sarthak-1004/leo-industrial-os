@@ -156,7 +156,7 @@ function balanceFor(c: RawCustomer, today: string, msmeEnabled = true): Customer
     ageing,
     nextMsmeDeadline: deadlines[0] ?? null,
     priority: open.reduce((s, i) => s + i.balance * i.daysOverdue, 0),
-    lastActivity: last ? { kind: last.kind, outcome: last.outcome, occurredAt: stamp(today, last.ago) } : null,
+    lastActivity: last ? { kind: last.kind, outcome: last.outcome, occurredAt: stamp(today, last.ago), occurredOn: addDaysIso(today, -last.ago) } : null,
     openPromise: openPromiseFor(c.id, today),
   };
 }

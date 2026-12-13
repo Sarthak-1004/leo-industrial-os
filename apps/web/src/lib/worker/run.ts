@@ -69,11 +69,24 @@ export async function sendClaimed(deps: WorkerDeps, m: Claimed): Promise<"sent" 
 
 /** One cron tick: schedule due work, then send what is due (bounded per tick). */
 export async function runWorker(deps: WorkerDeps, maxBatches = 4) {
-  const tick = {
-    ...((await deps.rpc("worker_tick", {})) as object),
-    ...((await deps.rpc("worker_tick_sales", {})) as object),
-    ...((await deps.rpc("worker_tick_reports", {})) as object),
-  };
+  // Each scheduling step is independent: one failing (say, reports) must not stop reminders,
+  // digests or the sending of messages that are already queued.
+  const tick: Record<string, unknown> = {};
+  const errors: string[] = [];
+  for (const fn of ["worker_tick", "worker_tick_sales", "worker_tick_reports"]) {
+    try {
+      Object.assign(tick, (await deps.rpc(fn, {})) as object);
+    } catch (error) {
+      console.error(`${fn} failed`, error);
+      errors.push(fn);
+    }
+  }
+  if (errors.length) tick.failed_steps = errors;
+  return { tick, ...(await sendDue(deps, maxBatches)) };
+}
+
+/** Claims and sends messages that are due now (quiet hours are already in their send_after). */
+export async function sendDue(deps: WorkerDeps, maxBatches = 4) {
   let sent = 0;
   let failed = 0;
   for (let i = 0; i < maxBatches; i++) {
@@ -84,7 +97,7 @@ export async function runWorker(deps: WorkerDeps, maxBatches = 4) {
       else failed++;
     }
   }
-  return { tick, sent, failed };
+  return { sent, failed };
 }
 
 /** WhatsApp webhook: delivery statuses, customer STOP/START and replies, staff bot commands. */

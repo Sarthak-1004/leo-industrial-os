@@ -22,7 +22,7 @@ export const en = {
   topbar: {
     tallySyncedWhen: "Tally synced {when}",
     tallyStale: "Tally not synced since {when}",
-    searchPlaceholder: "Search customers, invoices, LR, SKU...",
+    searchPlaceholder: "Search customers by name, code, GSTIN or city",
     tallySynced: "Tally synced {minutes} min ago",
     notifications: "Notifications",
     language: "Language",

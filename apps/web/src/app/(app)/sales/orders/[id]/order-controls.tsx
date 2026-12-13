@@ -31,7 +31,9 @@ export function OrderControls({ orderId, status, customerName, labels, statusLab
 }) {
   const [state, action, pending] = useActionState(setOrderStatus, {} as StatusState);
   const options = NEXT[status];
-  const [next, setNext] = useState<OrderStatus | "">(options[0] ?? "");
+  const [chosen, setNext] = useState<OrderStatus | "">(options[0] ?? "");
+  // After a status change the options change too; a stale choice would submit no status at all.
+  const next = chosen && options.includes(chosen) ? chosen : (options[0] ?? "");
   if (options.length === 0) return null;
   const credit = state.credit;
   return (

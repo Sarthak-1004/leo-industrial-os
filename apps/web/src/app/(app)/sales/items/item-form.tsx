@@ -7,6 +7,7 @@ import type { Messages } from "@/i18n/messages/en";
 import type { FormState } from "@/lib/auth/actions";
 import type { Item } from "@/lib/data/sales";
 import { saveItem } from "@/lib/sales/actions";
+import { GST_RATES } from "@/lib/sales/pricing";
 
 export function ItemForm({ item, labels, cancel, editLabel }: { item?: Item; labels: Messages["sales"]["items"] & { category?: string; minStock?: string }; cancel: string; editLabel?: string }) {
   const [open, setOpen] = useState(false);
@@ -32,7 +33,7 @@ function Form({ item, labels, cancel, onDone }: { item?: Item; labels: Messages[
       <Field label={labels.hsn} name="hsn" inputMode="numeric" defaultValue={v("hsn", item?.hsn ?? "")} error={state.fieldErrors?.hsn} />
       <Field label={labels.gst} name="gst">
         <select name="gst" defaultValue={v("gst", String(item?.gstRate ?? 18))} className={inputClass}>
-          {["0", "5", "12", "18", "28"].map((g) => <option key={g} value={g}>{g}%</option>)}
+          {GST_RATES.map((g) => <option key={g} value={g}>{g}%</option>)}
         </select>
       </Field>
       <Field label={labels.rate} name="rate" inputMode="decimal" defaultValue={v("rate", item?.defaultRate !== null && item?.defaultRate !== undefined ? String(item.defaultRate / 100) : "")} error={state.fieldErrors?.rate} />

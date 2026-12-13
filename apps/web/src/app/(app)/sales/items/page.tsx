@@ -20,7 +20,8 @@ export default function ItemsPage() {
 
 async function Content() {
   const [{ t, m }, session] = await Promise.all([getTranslator(), getSession()]);
-  if (!can(session, "quotations.create")) return <NoAccess message={t("common.noAccess")} />;
+  // Sales staff and store staff both maintain the item master (save_item allows either).
+  if (!can(session, "quotations.create") && !can(session, "inventory.move")) return <NoAccess message={t("common.noAccess")} />;
   const items = await listItems(session);
   return (
     <>
