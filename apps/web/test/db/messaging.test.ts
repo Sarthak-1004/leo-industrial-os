@@ -152,7 +152,7 @@ describe("digests (DIG-01/02/04)", () => {
     expect((digest.params as { summary: unknown }).summary).toEqual(summary);
     const [store] = await asOwnerDb("select params from messages where kind = 'digest' and user_id = $1", [STORE]);
     // The store digest carries no money figures.
-    expect(Object.keys(store.params as object).sort()).toEqual(["company", "date", "dispatches_due", "due_list", "jobwork_near", "low", "low_items"]);
+    expect(Object.keys(store.params as object).sort()).toEqual(["company", "date", "dispatches_due", "due_list", "jobwork_near", "low", "low_items", "receipts_due"]);
   });
 
   it("respect a member turning their digest off", async () => {

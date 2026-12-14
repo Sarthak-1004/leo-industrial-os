@@ -23,7 +23,7 @@ async function NewCustomerPageContent() {
   return (
     <>
       <h1 className="text-headline-lg">{t("customers.form.createTitle")}</h1>
-      <CustomerForm members={members} labels={m.customers.form} optional={t("common.optional")} defaultLocale={session.tenant.default_locale} />
+      <CustomerForm members={members} labels={m.customers.form} optional={t("common.optional")} defaultLocale={session.tenant.default_locale} gstLabels={{ fetch: t("admin.gst.fetch"), fetched: t("admin.gst.fetched") }} />
     </>
   );
 }

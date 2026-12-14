@@ -8,6 +8,10 @@ import { formatIndianMobile } from "@/lib/validation";
 import { NoAccess } from "@/components/ui/no-access";
 import { EmailInviteButton, InviteForm, MemberControls, RevokeInviteButton } from "./user-controls";
 import { emailConfigured } from "@/lib/email/provider";
+import { ActionForm } from "@/components/ui/action-form";
+import { inputClass } from "@/components/ui/field";
+import { listBranches, listCustomRoles, listMemberScopes } from "@/lib/data/admin";
+import { setMemberBranches, setMemberCustomRole } from "@/lib/operate/admin-actions";
 
 export const metadata = { title: "Users & roles" };
 
@@ -94,7 +98,10 @@ export default async function UsersPage() {
   const [{ t }, session] = await Promise.all([getTranslator(), getSession()]);
   if (!can(session, "users.view")) return <NoAccess message={t("common.noAccess")} />;
 
-  const { members, invites } = await loadUsers(session);
+  const [{ members, invites }, customRoles, branches, scopes] = await Promise.all([
+    loadUsers(session), listCustomRoles(session), listBranches(session), listMemberScopes(session),
+  ]);
+  const roleName = new Map(customRoles.map((r) => [r.id, r.name]));
   const canEmail = !session.demo && emailConfigured();
   const manage = can(session, "users.manage");
   const isOwner = session.role === "owner";
@@ -154,7 +161,13 @@ export default async function UsersPage() {
                     {self && <span className="text-text-muted"> ({t("settings.you")})</span>}
                   </td>
                   <td className="px-md py-sm font-mono text-mono-sm tabular-nums">{contact(m.phone, m.email)}</td>
-                  <td className={td}>{t(`roles.${m.role}`)}</td>
+                  <td className={td}>
+                    {t(`roles.${m.role}`)}
+                    {scopes.get(m.id)?.customRoleId && <span className="block text-label-md text-text-muted">{roleName.get(scopes.get(m.id)!.customRoleId!)}</span>}
+                    {(scopes.get(m.id)?.branchIds.length ?? 0) > 0 && (
+                      <span className="block text-label-md text-text-muted">{branches.filter((b) => scopes.get(m.id)!.branchIds.includes(b.id)).map((b) => b.name).join(", ")}</span>
+                    )}
+                  </td>
                   <td className="px-md py-sm">
                     <Badge tone={m.status === "active" ? "success" : "neutral"}>
                       {t(m.status === "active" ? "settings.active" : "settings.disabled")}
@@ -174,6 +187,33 @@ export default async function UsersPage() {
                             disable: t("settings.disable"),
                           }}
                         />
+                      )}
+                      {/* PLAT-09 / PLAT-08: a custom role and branch limits, for everyone but owners and admins. */}
+                      {editable && !protectedRole && (customRoles.length > 0 || branches.length > 0) && (
+                        <div className="mt-sm flex flex-col gap-sm">
+                          {customRoles.length > 0 && (
+                            <ActionForm action={setMemberCustomRole} hidden={{ membershipId: m.id, baseRole: m.role }} submit={t("admin.save")} variant="ghost" className="flex flex-wrap items-center gap-xs">
+                              <select name="customRoleId" aria-label={t("admin.roles.custom")} defaultValue={scopes.get(m.id)?.customRoleId ?? ""} className={`${inputClass} min-h-9 w-auto py-xs`}>
+                                <option value="">{t("admin.roles.builtIn")}</option>
+                                {customRoles.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
+                              </select>
+                            </ActionForm>
+                          )}
+                          {branches.length > 0 && (
+                            <ActionForm action={setMemberBranches} hidden={{ membershipId: m.id }} submit={t("admin.save")} variant="ghost" className="flex flex-wrap items-center gap-xs">
+                              <fieldset className="flex flex-wrap gap-sm text-body-sm">
+                                <legend className="sr-only">{t("admin.branches.label")}</legend>
+                                {branches.map((b) => (
+                                  <label key={b.id} className="flex items-center gap-xs">
+                                    <input type="checkbox" name="branch" value={b.id} defaultChecked={scopes.get(m.id)?.branchIds.includes(b.id)} />
+                                    {b.name}
+                                  </label>
+                                ))}
+                              </fieldset>
+                              <span className="text-label-sm text-text-muted">{t("admin.branches.memberHint")}</span>
+                            </ActionForm>
+                          )}
+                        </div>
                       )}
                     </td>
                   )}

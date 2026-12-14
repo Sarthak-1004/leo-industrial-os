@@ -18,6 +18,8 @@ import { QuotationBuilder } from "../quotation-builder";
 import { totalsLabels } from "../totals-labels";
 import { QuotationActions } from "./quotation-actions";
 import { AttachmentsCard } from "@/components/attachments/attachments-card";
+import { ApprovalBanner } from "@/components/approvals/approval-banner";
+import { getApprovalRules, latestApproval } from "@/lib/data/admin";
 
 export const metadata = { title: "Quotation" };
 
@@ -66,11 +68,15 @@ async function Content({ params }: PageProps<"/sales/quotations/[id]">) {
   );
 
   if (q.status === "draft" && canCreate) {
-    const [customers, items] = await Promise.all([listCustomerOptions(session), listItems(session)]);
+    const [customers, items, approval, rules] = await Promise.all([
+      listCustomerOptions(session), listItems(session), latestApproval(session, "quotation", q.id), getApprovalRules(session),
+    ]);
+    const rulesApply = !can(session, "quotations.approve") && (rules.discountPct !== null || rules.valuePaise !== null);
     return (
       <>
         {header}
         {versions}
+        <ApprovalBanner approval={approval} t={t} canWithdraw={approval?.requestedBy === session.user.id} path={`/sales/quotations/${q.id}`} showApproved />
         <QuotationBuilder
           quotationId={q.id}
           enquiryId={q.enquiryId}
@@ -80,6 +86,7 @@ async function Content({ params }: PageProps<"/sales/quotations/[id]">) {
           labels={m.sales.quotations}
           lineLabels={m.sales.lines}
           totalsLabels={totalsLabels(m)}
+          approvalNoteLabel={rulesApply ? t("admin.approvals.noteForApprover") : undefined}
         />
       </>
     );

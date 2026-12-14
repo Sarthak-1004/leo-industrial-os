@@ -41,7 +41,7 @@ export async function startAttachmentUpload(input: {
   if (isDemoMode()) return failure("common.demoBanner");
   const session = await getSession();
   if (!isAttachable(input.entityType) || !UUID.test(input.entityId)) return failure("common.unexpectedError");
-  if (!canAttach(session.role, input.entityType, true)) return failure("common.noAccess");
+  if (!canAttach(session, input.entityType, true)) return failure("common.noAccess");
   const mime = attachmentMime(input.fileName, input.type);
   if (!mime) return failure("attachments.errors.badType");
   if (!Number.isInteger(input.size) || input.size < 1 || input.size > MAX_ATTACHMENT_BYTES) return failure("attachments.errors.tooLarge");

@@ -5,6 +5,7 @@ import { useActionState, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field, FormError, inputClass } from "@/components/ui/field";
+import { GstinFetch } from "@/components/ui/gstin-fetch";
 import type { Messages } from "@/i18n/messages/en";
 import type { Customer, Member } from "@/lib/data/types";
 import { createCustomer, type CustomerFormState, updateCustomer } from "./actions";
@@ -17,12 +18,15 @@ export function CustomerForm({
   labels,
   optional,
   defaultLocale,
+  gstLabels,
 }: {
   customer?: Customer;
   members: Member[];
   labels: Messages["customers"]["form"];
   optional: string;
   defaultLocale: string;
+  /** CRM-06: offers "Fetch details" from the GSTIN. */
+  gstLabels?: { fetch: string; fetched: string };
 }) {
   const editing = Boolean(customer);
   const [state, action, pending] = useActionState(editing ? updateCustomer : createCustomer, {} as CustomerFormState);
@@ -71,7 +75,8 @@ export function CustomerForm({
         <div className="grid gap-md md:grid-cols-2">
           <Field label={labels.name} name="name" defaultValue={v("name", customer?.name)} required maxLength={200} error={fe.name} className="md:col-span-2" />
           <Field label={labels.code} name="code" defaultValue={v("code", customer?.code)} optionalLabel={optional} maxLength={40} error={fe.code} />
-          <Field label="GSTIN" name="gstin" defaultValue={v("gstin", customer?.gstin)} optionalLabel={optional} maxLength={15} autoCapitalize="characters" error={fe.gstin} />
+          <Field label="GSTIN" name="gstin" defaultValue={v("gstin", customer?.gstin)} optionalLabel={optional} maxLength={15} autoCapitalize="characters" error={fe.gstin}
+            hint={gstLabels && <GstinFetch fields={{ name: "name", city: "city", address: "billingAddress" }} labels={gstLabels} />} />
           <Field label={labels.city} name="city" defaultValue={v("city", customer?.city)} optionalLabel={optional} maxLength={80} />
           <Field label={labels.language} name="preferredLocale">
             <select name="preferredLocale" defaultValue={v("preferredLocale", customer?.preferredLocale ?? defaultLocale)} className={inputClass}>

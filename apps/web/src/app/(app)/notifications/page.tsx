@@ -21,6 +21,9 @@ const ICONS: Record<string, string> = {
   customer_replied: "mark_chat_read",
   customer_opted_out: "unsubscribe",
   tally_stale: "sync_problem",
+  approval_requested: "approval",
+  approval_decided: "task_alt",
+  payment_received: "payments",
 };
 
 export default function NotificationsPage() {
@@ -53,7 +56,9 @@ async function NotificationsContent() {
         <ul className="divide-y divide-border rounded-card border border-border bg-surface">
           {items.map((n) => {
             const params = { ...n.params, amount: n.params.amount_paise !== undefined ? formatINR(Number(n.params.amount_paise)) : "" };
-            const text = t(`notifications.kinds.${n.kind as "follow_up_due"}`, params as Record<string, string>);
+            // A decided approval reads differently when it was turned down.
+            const kind = n.kind === "approval_decided" && String(n.params.approved) === "false" ? "approval_rejected" : n.kind;
+            const text = t(`notifications.kinds.${kind as "follow_up_due"}`, params as Record<string, string>);
             const body = (
               <span className="flex items-start gap-md px-md py-sm">
                 <Icon name={ICONS[n.kind] ?? "notifications"} className={`mt-0.5 text-[20px] ${n.read ? "text-text-muted" : "text-kesarix-orange"}`} />

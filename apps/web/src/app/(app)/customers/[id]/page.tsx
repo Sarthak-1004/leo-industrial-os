@@ -28,6 +28,11 @@ import { SharePortalLink } from "@/components/intel/share-portal-link";
 import { getWritebackStatuses, type WritebackStatus } from "@/lib/data/intelligence";
 import { getTallyStatus } from "@/lib/data/tally";
 import { SendToTally } from "../../settings/tally/writeback/writeback-controls";
+import { PaymentLinkForm } from "@/components/collections/payment-link-card";
+import { ActionForm } from "@/components/ui/action-form";
+import { inputClass } from "@/components/ui/field";
+import { getGatewayStatus, listBranches, listPaymentLinks, listPriceLists } from "@/lib/data/admin";
+import { setCustomerPriceList, setRecordBranch } from "@/lib/operate/admin-actions";
 
 export const metadata = { title: "Customer" };
 
@@ -455,6 +460,12 @@ async function CustomerPageContent({ params, searchParams }: PageProps<"/custome
         <AttachmentsCard session={session} type="customer" entityId={customer.id} t={t} labels={m.attachments} />
       )}
 
+      {tab === "details" && <AccessCard customerId={customer.id} branchId={customer.branchId ?? null} priceListId={customer.priceListId ?? null} />}
+
+      {tab === "invoices" && money && can(session, "reminders.send") && openInvoices.length > 0 && !session.demo && (
+        <PaymentLinksCard customerId={customer.id} outstanding={balance.outstanding} phone={contacts.find((c) => c.isPrimary)?.phone ?? contacts[0]?.phone ?? null} />
+      )}
+
       {tab === "details" && (
         <Card>
           <dl className="grid gap-md text-body-sm md:grid-cols-2">
@@ -531,6 +542,74 @@ function Timeline({ items, empty, tz }: { items: TimelineItem[]; empty: string; 
           </li>
         ))}
       </ol>
+    </Card>
+  );
+}
+
+/** PLAT-08 / QUO-12: which branch the customer belongs to, and their price list. */
+async function AccessCard({ customerId, branchId, priceListId }: { customerId: string; branchId: string | null; priceListId: string | null }) {
+  const [{ t }, session] = await Promise.all([getTranslator(), getSession()]);
+  if (!can(session, "customers.edit")) return null;
+  const [branches, lists] = await Promise.all([listBranches(session), can(session, "quotations.view") ? listPriceLists(session) : Promise.resolve([])]);
+  if (branches.length === 0 && lists.length === 0) return null;
+  return (
+    <Card className="flex flex-wrap gap-lg">
+      {branches.length > 0 && (
+        <ActionForm action={setRecordBranch} hidden={{ type: "customer", id: customerId, path: `/customers/${customerId}` }} submit={t("admin.branches.move")} variant="secondary" className="flex flex-wrap items-end gap-sm">
+          <label className="flex flex-col gap-xs">
+            <span className="text-label-md text-text-muted">{t("admin.branches.label")}</span>
+            <select name="branchId" defaultValue={branchId ?? ""} className={`${inputClass} w-auto`}>
+              <option value="">{t("admin.branches.companyWide")}</option>
+              {branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
+            </select>
+          </label>
+        </ActionForm>
+      )}
+      {lists.length > 0 && (
+        <ActionForm action={setCustomerPriceList} hidden={{ customerId }} submit={t("admin.save")} variant="secondary" className="flex flex-wrap items-end gap-sm">
+          <label className="flex flex-col gap-xs">
+            <span className="text-label-md text-text-muted">{t("admin.priceLists.label")}</span>
+            <select name="listId" defaultValue={priceListId ?? ""} className={`${inputClass} w-auto`}>
+              <option value="">{t("admin.priceLists.none")}</option>
+              {lists.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
+            </select>
+          </label>
+        </ActionForm>
+      )}
+    </Card>
+  );
+}
+
+/** COL-11: payment links for this customer, when the company has connected Razorpay. */
+async function PaymentLinksCard({ customerId, outstanding, phone }: { customerId: string; outstanding: number; phone: string | null }) {
+  const [{ t }, session] = await Promise.all([getTranslator(), getSession()]);
+  const gateway = await getGatewayStatus(session);
+  if (!gateway.configured || !gateway.enabled) return null;
+  const links = await listPaymentLinks(session, customerId);
+  return (
+    <Card className="flex flex-col gap-sm">
+      <h2 className="text-title-md">{t("admin.payments.linkTitle")}</h2>
+      <PaymentLinkForm
+        customerId={customerId}
+        defaultRupees={(outstanding / 100).toFixed(2)}
+        phone={phone}
+        labels={{
+          amount: t("admin.payments.amount"), description: t("admin.payments.description"), create: t("admin.payments.create"),
+          created: t("admin.payments.created"), copy: t("reminders.copyLink"), copied: t("reminders.copied"), whatsapp: t("customer360.whatsapp"),
+        }}
+      />
+      {links.length > 0 && (
+        <ul className="flex flex-col divide-y divide-border text-body-sm">
+          {links.map((l) => (
+            <li key={l.id} className="flex flex-wrap items-center justify-between gap-sm py-xs">
+              <span className="tabular-nums">{formatINR(l.amountPaise)}</span>
+              <a href={l.shortUrl} target="_blank" rel="noopener noreferrer" className="font-mono text-mono-sm text-info hover:underline">{l.shortUrl}</a>
+              <Badge tone={l.status === "paid" ? "success" : "neutral"}>{t(`admin.payments.linkStatus.${l.status as "paid"}`)}</Badge>
+              <span className="text-label-md text-text-muted">{formatDate(new Date(l.paidAt ?? l.createdAt), session.tenant.timezone)}</span>
+            </li>
+          ))}
+        </ul>
+      )}
     </Card>
   );
 }

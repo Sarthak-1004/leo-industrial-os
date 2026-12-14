@@ -23,6 +23,10 @@ import { OrderForm } from "../order-form";
 import { DispatchForm, ReverseDispatch, ShareOrderLink } from "./dispatch-controls";
 import { OrderControls } from "./order-controls";
 import { AttachmentsCard } from "@/components/attachments/attachments-card";
+import { ApprovalBanner } from "@/components/approvals/approval-banner";
+import { ActionForm } from "@/components/ui/action-form";
+import { latestApproval } from "@/lib/data/admin";
+import { reserveOrderStock } from "@/lib/operate/admin-actions";
 
 export const metadata = { title: "Order" };
 const STEPS: OrderStatus[] = ["confirmed", "in_progress", "partially_dispatched", "dispatched", "completed"];
@@ -48,6 +52,10 @@ async function Content({ params }: PageProps<"/sales/orders/[id]">) {
   const stepIndex = STEPS.indexOf(o.status);
   const editable = o.status === "draft" && can(session, "orders.create");
   const [customers, items] = editable ? await Promise.all([listCustomerOptions(session), listItems(session)]) : [[], []];
+  const approval = o.status === "draft" ? await latestApproval(session, "order_credit", o.id) : null;
+  // ORD-11: stock can be held for an order from confirmation until it is dispatched.
+  const canReserve = can(session, "orders.edit") && !session.demo && ["confirmed", "in_progress", "partially_dispatched", "on_hold"].includes(o.status);
+  const anyReserved = o.lines.some((l) => (l.reservedQty ?? 0) > 0);
 
   return (
     <>
@@ -63,6 +71,8 @@ async function Content({ params }: PageProps<"/sales/orders/[id]">) {
           {o.quotation && <> · <Link href={`/sales/quotations/${o.quotation.id}`} className="hover:underline">{t("sales.orders.fromQuotation", { number: o.quotation.number })}</Link></>}
         </p>
       </div>
+
+      <ApprovalBanner approval={approval} t={t} canWithdraw={approval?.requestedBy === session.user.id} path={`/sales/orders/${o.id}`} />
 
       {o.status !== "draft" && o.status !== "cancelled" && o.status !== "on_hold" && (
         <ol className="grid grid-cols-2 gap-sm sm:grid-cols-5">
@@ -101,6 +111,7 @@ async function Content({ params }: PageProps<"/sales/orders/[id]">) {
                     <th className="py-xs pr-sm text-right">{t("sales.orders.ordered")}</th>
                     <th className="py-xs pr-sm text-right">{t("sales.orders.dispatched")}</th>
                     <th className="py-xs pr-sm text-right">{t("sales.orders.pending")}</th>
+                    {anyReserved && <th className="py-xs pr-sm text-right">{t("admin.reserve.reserved")}</th>}
                     <th className="py-xs pr-sm text-right">{t("sales.lines.rate")}</th>
                     <th className="py-xs text-right">{t("sales.lines.amount")}</th>
                   </tr>
@@ -112,6 +123,7 @@ async function Content({ params }: PageProps<"/sales/orders/[id]">) {
                       <td className="py-xs pr-sm text-right tabular-nums">{formatNumber(l.qty)} {l.unit}</td>
                       <td className="py-xs pr-sm text-right tabular-nums">{formatNumber(l.dispatchedQty ?? 0)} {l.unit}</td>
                       <td className="py-xs pr-sm text-right tabular-nums">{formatNumber(l.qty - (l.dispatchedQty ?? 0))} {l.unit}</td>
+                      {anyReserved && <td className="py-xs pr-sm text-right tabular-nums">{formatNumber(Math.min(l.reservedQty ?? 0, Math.max(l.qty - (l.dispatchedQty ?? 0), 0)))} {l.unit}</td>}
                       <td className="py-xs pr-sm text-right tabular-nums">{formatINR(l.ratePaise)}</td>
                       <td className="py-xs text-right tabular-nums">{formatINR(l.taxablePaise)}</td>
                     </tr>
@@ -141,6 +153,16 @@ async function Content({ params }: PageProps<"/sales/orders/[id]">) {
                 godownLabel={m.batches.godown}
                 labels={m.dispatch}
               />
+            </Card>
+          )}
+          {canReserve && (
+            <Card className="flex flex-col gap-sm">
+              <CardHeader title={t("admin.reserve.title")} />
+              <p className="text-body-sm text-text-muted">{t("admin.reserve.hint")}</p>
+              <div className="flex flex-wrap gap-sm">
+                <ActionForm action={reserveOrderStock} hidden={{ orderId: o.id, intent: "reserve" }} submit={t("admin.reserve.reserve")} icon="inventory" variant="secondary" />
+                {anyReserved && <ActionForm action={reserveOrderStock} hidden={{ orderId: o.id, intent: "release" }} submit={t("admin.reserve.release")} variant="ghost" />}
+              </div>
             </Card>
           )}
           {tally?.enabled && (
@@ -190,7 +212,7 @@ async function Content({ params }: PageProps<"/sales/orders/[id]">) {
             )}
           </Card>
           {can(session, o.status === "draft" ? "orders.create" : "orders.edit") && (
-            <OrderControls orderId={o.id} status={o.status} customerName={o.customerName} labels={m.sales.orders} statusLabels={m.sales.orderStatus} />
+            <OrderControls orderId={o.id} status={o.status} customerName={o.customerName} labels={{ ...m.sales.orders, holdInfo: t("admin.approvals.holdInfo"), requestApproval: t("admin.approvals.requestApproval") }} statusLabels={m.sales.orderStatus} />
           )}
           <Card className="flex flex-col gap-sm">
             <CardHeader title={t("sales.orders.timeline")} />

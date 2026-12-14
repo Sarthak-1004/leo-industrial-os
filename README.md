@@ -58,6 +58,16 @@ Messages are queued in the database and sent by a worker, so a failed send never
 5. **Digests**: sales and store roles get their own daily digest, and owners and admins a Monday summary of the previous week. Add the `sales_digest`, `store_digest` and `owner_weekly` templates in Meta. When WhatsApp fails for a reminder or statement, the customer page offers sending the statement by email instead (no SMS fallback yet).
 6. **Data export**: an owner can download all of the company's data as one JSON file from **Settings → Your data**; the export is written to the audit log.
 
+### Branches, approvals and payment links (Phase 11)
+
+1. **Custom roles and branches.** Under **Settings → Custom roles**, build a role from a built-in one and tick exactly what it may do (no one can grant a permission they lack; billing is never grantable). Under **Settings → Branches**, add plants or offices, then limit people to branches on **Settings → Users & roles**. A limited person sees only their branches' customers, invoices, enquiries, quotations and orders; RLS and triggers enforce this in the database, and reports and the dashboard get a branch filter. Stock, items and suppliers stay company-wide.
+2. **Approvals.** **Settings → Approval rules** sets the discount and value limits above which a quotation waits for a sales manager or owner, and **credit hold**, under which an order that fails the credit check waits for accounts or the owner. Approvers are notified in the app and decide on `/approvals`. **Settings → Price lists** keeps a rate per item for each customer group; the list rate is shown beside price memory when quoting.
+3. **Stock reservation.** A confirmed order can reserve free stock from its page; stock lists show reserved and available quantities.
+4. **Payment links (Razorpay).** Each company connects its own Razorpay account in **Settings → Payments** (key ID, key secret, webhook secret). The secrets are never readable through the API: only the server, with `WORKER_KEY`, reads them. In Razorpay → Settings → Webhooks, add the URL shown on that page with the event `payment_link.paid`. A paid link becomes a receipt allocated to the oldest invoices (provisional until Tally confirms it, when Tally is on); repeated webhook deliveries are applied once.
+5. **GSTIN auto-fill.** Set `GST_LOOKUP_URL` (with a `{gstin}` placeholder) and `GST_LOOKUP_KEY` for a licensed GST data provider (GSP / API vendor); `GST_LOOKUP_HEADER` names the header for the key if it is not a Bearer token. The customer and supplier forms then offer **Fetch details**. Without it, details are entered by hand.
+6. **Batch certificates.** On a batch-tracked item's page, upload each batch's COA / MSDS. Once the batch is dispatched against an order, the order link shows the certificates for download (short-lived signed links, only while the link is live).
+7. **Store digest** now counts purchase deliveries due or late. The `store_digest` template gained a parameter, so resubmit it in Meta.
+
 The first person to sign in creates a company on `/onboarding` and becomes its owner. They invite the team from **Settings → Users & roles**; the invite link can be shared on WhatsApp.
 
 ## Conventions

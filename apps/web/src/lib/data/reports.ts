@@ -139,18 +139,21 @@ export function visibleReports(session: Session): ReportDef[] {
 
 export type ReportRow = Record<string, string | number | boolean | null>;
 export type ReportResult = { sections: Record<string, ReportRow[]>; totals: Record<string, string | number | null> };
-export type ReportFilters = { from: string; to: string; person: string | null };
+export type ReportFilters = { from: string; to: string; person: string | null; branch?: string | null };
+
+/** Reports about customers, enquiries, quotations and orders, which belong to branches (PLAT-08). */
+export const BRANCH_REPORTS: readonly ReportKey[] = ["collections", "ageing", "funnel", "quote_turnaround", "orders"];
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Filters from the URL: defaults to this month so far; to is never after today. */
-export function reportFilters(session: Session, params: { from?: string; to?: string; person?: string }): ReportFilters {
+export function reportFilters(session: Session, params: { from?: string; to?: string; person?: string; branch?: string }): ReportFilters {
   const today = todayIso(session.tenant.timezone);
   const to = params.to && ISO.test(params.to) && params.to <= today ? params.to : today;
   const monthStart = `${today.slice(0, 8)}01`;
   const from = params.from && ISO.test(params.from) && params.from <= to ? params.from : monthStart <= to ? monthStart : to;
-  return { from, to, person: params.person && UUID.test(params.person) ? params.person : null };
+  return { from, to, person: params.person && UUID.test(params.person) ? params.person : null, branch: params.branch && UUID.test(params.branch) ? params.branch : null };
 }
 
 export async function getReport(session: Session, key: ReportKey, filters: ReportFilters): Promise<ReportResult> {
@@ -162,6 +165,7 @@ export async function getReport(session: Session, key: ReportKey, filters: Repor
     p_from: filters.from,
     p_to: filters.to,
     p_person: REPORTS[key].person ? filters.person : null,
+    p_branch: BRANCH_REPORTS.includes(key) ? (filters.branch ?? null) : null,
   });
   if (error) throw new Error(`Report failed: ${error.message}`);
   const r = (data ?? {}) as { sections?: Record<string, ReportRow[]>; totals?: Record<string, string | number | null> };
@@ -251,6 +255,7 @@ export async function getDashboardOverview(session: Session, filters: ReportFilt
     p_from: filters.from,
     p_to: filters.to,
     p_person: filters.person,
+    p_branch: filters.branch ?? null,
   });
   if (error) throw new Error(`Dashboard failed: ${error.message}`);
   return data as DashboardOverview;

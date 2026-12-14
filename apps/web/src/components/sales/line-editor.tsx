@@ -105,8 +105,9 @@ export function LineEditor({ items, customerId, interstate, initial, labels, tot
                   )}
                   {memoryFor === i && l.itemId && (
                     <div className="mt-xs rounded-sm bg-info-tint p-xs text-label-md text-info-text" aria-live="polite">
-                      {loadingMemory ? "…" : !memory || (memory.customer.length === 0 && !memory.any) ? labels.noHistory : (
+                      {loadingMemory ? "…" : !memory || (memory.customer.length === 0 && !memory.any && !memory.list) ? labels.noHistory : (
                         <>
+                          {memory.list && <p className="font-medium">{fill(labels.listPrice, { list: memory.list.price_list, rate: `${formatINR(memory.list.rate_paise)}/${memory.list.unit}` })}</p>}
                           {memory.customer.length > 0 && <p>{fill(labels.lastToCustomer, { rates: memory.customer.map((m) => `${formatINR(m.rate_paise)}/${m.unit} (${formatDay(m.on_date)})`).join(" · ") })}</p>}
                           {memory.any && <p>{fill(labels.lastToAny, { rate: `${formatINR(memory.any.rate_paise)}/${memory.any.unit}`, customer: memory.any.customer })}</p>}
                         </>

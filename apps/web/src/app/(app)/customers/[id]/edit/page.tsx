@@ -30,7 +30,7 @@ async function EditCustomerPageContent({ params }: PageProps<"/customers/[id]/ed
       <h1 className="text-headline-lg">
         {t("customers.form.editTitle")} · {customer.name}
       </h1>
-      <CustomerForm customer={customer} members={members} labels={m.customers.form} optional={t("common.optional")} defaultLocale={customer.preferredLocale} />
+      <CustomerForm customer={customer} members={members} labels={m.customers.form} optional={t("common.optional")} defaultLocale={customer.preferredLocale} gstLabels={{ fetch: t("admin.gst.fetch"), fetched: t("admin.gst.fetched") }} />
       {can(session, "customers.archive") && (
         <ArchiveCustomer
           customerId={customer.id}

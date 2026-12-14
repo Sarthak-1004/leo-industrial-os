@@ -10,6 +10,8 @@ import type { OrderStatus } from "@/lib/data/sales";
 import { formatINR } from "@/lib/format";
 import { setOrderStatus, type StatusState } from "@/lib/sales/actions";
 
+type Labels = Messages["sales"]["orders"] & { holdInfo: string; requestApproval: string };
+
 const NEXT: Record<OrderStatus, OrderStatus[]> = {
   draft: ["confirmed", "cancelled"],
   confirmed: ["in_progress", "on_hold", "cancelled"],
@@ -26,7 +28,7 @@ export function OrderControls({ orderId, status, customerName, labels, statusLab
   orderId: string;
   status: OrderStatus;
   customerName: string;
-  labels: Messages["sales"]["orders"];
+  labels: Labels;
   statusLabels: Messages["sales"]["orderStatus"];
 }) {
   const [state, action, pending] = useActionState(setOrderStatus, {} as StatusState);
@@ -50,12 +52,14 @@ export function OrderControls({ orderId, status, customerName, labels, statusLab
         {credit && (
           <div role="alert" className="flex flex-col gap-sm rounded-md bg-warning-tint p-sm text-label-md text-warning-text">
             <p>{fill(labels.creditBlocked, { customer: customerName, days: credit.overdue_days_threshold, overdue: formatINR(credit.overdue_paise), oldest: credit.oldest_days })}</p>
+            {state.hold && <p>{labels.holdInfo}</p>}
             <Field label={labels.creditReason} name="creditReason" required maxLength={500} />
           </div>
         )}
         <FormError message={state.error} />
+        {state.ok && state.message && <p role="status" className="text-label-md text-success-text">{state.message}</p>}
         <div>
-          <Button type="submit" variant="primary" disabled={pending || !next}>{credit ? labels.confirmAnyway : labels.apply}</Button>
+          <Button type="submit" variant="primary" disabled={pending || !next}>{credit ? (state.hold ? labels.requestApproval : labels.confirmAnyway) : labels.apply}</Button>
         </div>
       </form>
     </Card>
