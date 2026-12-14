@@ -5,7 +5,7 @@ import { httpTransport, TallyClient } from "./tally/client.ts";
 import { fetchCompanies } from "./tally/extract.ts";
 import { runWriteback } from "./writeback.ts";
 
-const VERSION = "0.2.0";
+const VERSION = "0.4.0";
 const log = (msg: string) => console.log(`${new Date().toISOString()} ${msg}`);
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 

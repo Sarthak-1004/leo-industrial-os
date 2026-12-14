@@ -1,6 +1,7 @@
 import "server-only";
 import { getExtractor } from "@/lib/ai/extractor";
 import { sttConfigured, transcribe } from "@/lib/ai/stt";
+import { getEmailProvider } from "@/lib/email/provider";
 import { appOrigin } from "@/lib/origin";
 import { getProvider, utilityTemplateCostPaise } from "@/lib/whatsapp/provider";
 import type { WorkerDeps } from "./run";
@@ -15,5 +16,6 @@ export async function workerDeps(): Promise<WorkerDeps> {
     costPaise: utilityTemplateCostPaise(),
     extractor: getExtractor(),
     transcribe: sttConfigured() ? async (audio) => (await transcribe(audio, "voice.ogg")).text : undefined,
+    email: getEmailProvider(),
   };
 }

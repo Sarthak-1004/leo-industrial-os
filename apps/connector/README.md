@@ -44,6 +44,11 @@ Every 60 seconds it sends a heartbeat (version, whether Tally is reachable, whic
 | Customers | Ledgers under Sundry Debtors | Only changes since the last sync (by AlterID) |
 | Outstanding invoices | Pending debit bills of debtors | Full list every time, so settled bills are detected |
 | Receipts | Receipt vouchers | Only changes since the last sync (by AlterID) |
+| Suppliers | Ledgers under Sundry Creditors | Only changes since the last sync (by AlterID). Matched to Leo suppliers by Tally ID, then GSTIN, then name |
+| Credit notes | Credit Note vouchers of debtors | Only changes since the last sync (by AlterID). Shown on the customer's timeline; balances still come from Tally's pending bills |
+| Stock items | Stock items: name, base unit, HSN, closing stock | Only changes since the last sync (by AlterID). Matched to Leo items by Tally ID, then Tally name, then name. Units must be mapped in Leo first |
+
+Connector 0.3.0 added suppliers and credit notes; 0.4.0 added stock items. Deploy the Leo server first: an older server refuses the new upload kinds (0.4.0 reads stock items only when the server asks for them).
 
 Uploads go in chunks of up to 1,000 records, and every step is safe to retry. Leo applies a run only after all of it has arrived. Watermarks advance only after Leo has applied the run, so a failed run is simply repeated.
 

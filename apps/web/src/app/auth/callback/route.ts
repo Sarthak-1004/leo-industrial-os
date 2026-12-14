@@ -1,5 +1,6 @@
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { type NextRequest, NextResponse } from "next/server";
+import { recordSignIn } from "@/lib/auth/security-events";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 /** Only same-site relative paths after sign-in. */
@@ -29,5 +30,6 @@ export async function GET(request: NextRequest) {
     console.error(`auth callback failed: ${"code" in error ? error.code ?? "" : ""} ${error.message}`.slice(0, 300));
     return NextResponse.redirect(new URL(`/login?link=expired&next=${encodeURIComponent(next)}`, url.origin));
   }
+  await recordSignIn(supabase, "link");
   return NextResponse.redirect(new URL(next, url.origin));
 }

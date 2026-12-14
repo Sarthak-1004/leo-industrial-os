@@ -57,7 +57,10 @@ async function TallyContent() {
           <Icon name="lock" className="text-[16px]" />
           {t("tally.readOnly")}
         </p>
-        <Link href="/settings/tally/writeback" className="w-fit text-label-md text-info hover:underline">{t("writeback.title")} →</Link>
+        <span className="flex flex-wrap gap-md">
+          <Link href="/settings/tally/items" className="w-fit text-label-md text-info hover:underline">{t("tally.items.title")} →</Link>
+          <Link href="/settings/tally/writeback" className="w-fit text-label-md text-info hover:underline">{t("writeback.title")} →</Link>
+        </span>
       </header>
 
       <ol className="grid grid-cols-2 gap-sm lg:grid-cols-4">
@@ -128,11 +131,18 @@ async function TallyContent() {
           {connector.status === "awaiting_mapping" && connector.companyName && (
             staged ? (
               <section className="flex flex-col gap-md">
-                <div className="grid grid-cols-1 gap-md sm:grid-cols-3">
+                <div className="grid grid-cols-1 gap-md sm:grid-cols-2 lg:grid-cols-5">
                   <Kpi label={t("tally.customers")} value={String(staged.ledgers)} />
+                  <Kpi label={t("tally.suppliers")} value={String(staged.suppliers)} />
+                  <Kpi label={t("tally.items.stockItems")} value={String(staged.stockItems)} />
                   <Kpi label={t("tally.openInvoices")} value={String(staged.bills)} />
                   <Kpi label={t("tally.receivables")} value={formatINRCompact(staged.pendingPaise)} />
                 </div>
+                {staged.stockItems > 0 && (
+                  <Link href="/settings/tally/items" className="w-fit rounded-md bg-info-tint px-md py-sm text-label-md text-info-text hover:underline">
+                    {t("tally.items.checkBeforeApprove")} →
+                  </Link>
+                )}
                 <Card className="flex flex-col gap-sm p-0">
                   <div className="flex flex-wrap items-center justify-between gap-sm px-md pt-md">
                     <h2 className="text-title-md">{t("tally.previewTitle")}</h2>
@@ -228,7 +238,7 @@ async function TallyContent() {
                         </Badge>
                       </td>
                       <td className="px-md py-sm text-text-muted">
-                        {r.status === "applied" ? t("tally.records", { ledgers: sum("ledgers"), bills: sum("bills"), receipts: sum("receipts") }) : "—"}
+                        {r.status === "applied" ? t("tally.records", { ledgers: sum("ledgers"), suppliers: sum("suppliers"), bills: sum("bills"), receipts: sum("receipts"), creditNotes: sum("credit_notes"), stockItems: sum("stock_items") }) : "—"}
                       </td>
                       <td className="px-md py-sm text-text-muted">
                         {r.error ?? (failed > 0 ? (

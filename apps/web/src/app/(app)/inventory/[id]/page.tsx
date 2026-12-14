@@ -15,6 +15,7 @@ import { daysBetweenIso, formatDate, formatDay, formatNumber, todayIso } from "@
 import { getItemDetails } from "@/lib/data/intelligence";
 import { ItemDetailsForm } from "../item-details-form";
 import { BatchTrackingToggle, MovementForm, TransferForm, UnitEditor } from "../stock-controls";
+import { AttachmentsCard } from "@/components/attachments/attachments-card";
 
 export const metadata = { title: "Item stock" };
 
@@ -165,6 +166,7 @@ async function Content({ params }: PageProps<"/inventory/[id]">) {
           </Card>
         </div>
       </div>
+      <AttachmentsCard session={session} type="item" entityId={id} t={t} labels={m.attachments} />
     </>
   );
 }

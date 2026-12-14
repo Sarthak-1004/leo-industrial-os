@@ -35,10 +35,16 @@ export function mapHeaders(headers: string[]): Record<ImportField, number> {
 
 const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
 
-/** Accepts DD-MM-YYYY, DD/MM/YYYY, DD.MM.YY, YYYY-MM-DD and Tally's 1-Oct-26 / 01-Oct-2026. Returns YYYY-MM-DD. */
+/** Accepts DD-MM-YYYY, DD/MM/YYYY, DD.MM.YY, YYYY-MM-DD, Tally's 1-Oct-26 / 01-Oct-2026 and Excel date serials. Returns YYYY-MM-DD. */
 export function parseImportDate(input: string): string | null {
   const s = input.trim();
   let day: number, month: number, year: number;
+  // Excel stores dates as days since 1899-12-30; an .xlsx cell without its format arrives like that.
+  if (/^\d{5}(\.\d+)?$/.test(s)) {
+    const serial = Math.floor(Number(s));
+    if (serial < 20_000 || serial > 80_000) return null;
+    return new Date(Date.UTC(1899, 11, 30) + serial * 86_400_000).toISOString().slice(0, 10);
+  }
   let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
   if (m) {
     [year, month, day] = [Number(m[1]), Number(m[2]), Number(m[3])];

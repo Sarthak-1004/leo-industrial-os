@@ -26,6 +26,9 @@ export type CustomerMessage = {
   status: MessageStatus;
   blockReason: string | null;
   toPhone: string | null;
+  /** NOT-03: statements can also go by email. */
+  channel: "whatsapp" | "email";
+  toEmail: string | null;
   text: string | null;
   error: string | null;
   createdAt: string;
@@ -77,13 +80,14 @@ export async function getCustomerMessages(session: Session, customerId: string):
   if (session.demo) {
     const at = (days: number) => `${new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10)}T04:45:00.000Z`;
     return customerId === "demo-c1"
-      ? [{ id: "demo-m1", direction: "out", kind: "reminder", template: "payment_reminder_firm", status: "read", blockReason: null, toPhone: "919825133410", text: null, error: null, createdAt: at(1), createdBy: "demo" }]
+      ? [{ id: "demo-m1", direction: "out", kind: "reminder", template: "payment_reminder_firm", status: "read", blockReason: null, toPhone: "919825133410", channel: "whatsapp", toEmail: null, text: null, error: null, createdAt: at(1), createdBy: "demo" },
+         { id: "demo-m2", direction: "out", kind: "statement", template: null, status: "sent", blockReason: null, toPhone: null, channel: "email", toEmail: "accounts@patelchem.example", text: null, error: null, createdAt: at(6), createdBy: "demo" }]
       : [];
   }
   const supabase = await createSupabaseServerClient();
   const { data } = await supabase
     .from("messages")
-    .select("id, direction, kind, template, status, block_reason, to_phone, from_phone, params, error, created_at, created_by")
+    .select("id, direction, kind, template, status, block_reason, to_phone, from_phone, channel, to_email, params, error, created_at, created_by")
     .eq("customer_id", customerId)
     .order("created_at", { ascending: false })
     .limit(100);
@@ -95,6 +99,8 @@ export async function getCustomerMessages(session: Session, customerId: string):
     status: m.status as MessageStatus,
     blockReason: (m.block_reason as string | null) ?? null,
     toPhone: (m.to_phone as string | null) ?? (m.from_phone as string | null) ?? null,
+    channel: m.channel === "email" ? "email" : "whatsapp",
+    toEmail: (m.to_email as string | null) ?? null,
     text: m.direction === "in" ? String((m.params as { text?: string })?.text ?? "") : null,
     error: (m.error as string | null) ?? null,
     createdAt: String(m.created_at),
@@ -160,7 +166,8 @@ export async function getMessageCosts(session: Session): Promise<MessageCosts> {
 export type MyDigest = { enabled: boolean; time: string; phone: string | null };
 
 export async function getMyDigest(session: Session): Promise<MyDigest> {
-  const roleDefault = ["owner", "admin", "accounts"].includes(session.role);
+  // Same defaults as app.digest_default: everyone with a daily job gets their role's digest.
+  const roleDefault = ["owner", "admin", "accounts", "sales_manager", "sales_executive", "store"].includes(session.role);
   if (session.demo) return { enabled: roleDefault, time: "08:30", phone: session.user.phone };
   const supabase = await createSupabaseServerClient();
   const { data } = await supabase

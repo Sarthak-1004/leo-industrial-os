@@ -12,6 +12,8 @@ export type PoDoc = {
   supplier: { name: string; gstin: string | null; address: string | null };
   lines: { description: string; hsn: string | null; qty: number; unit: string; ratePaise: number; discountPct: number; gstRate: number; taxablePaise: number }[];
   totals: { subtotal: number; discount: number; taxable: number; cgst: number; sgst: number; igst: number; total: number; interstate: boolean };
+  /** PLAT-05: the company's choice; detailed when absent. */
+  taxDisplay?: "detailed" | "summary";
 };
 
 /** PUR-01/06: the purchase order as the supplier sees it (print, PDF via the browser, public link). */
@@ -68,7 +70,8 @@ export function PurchaseOrderDocument({ doc, t }: { doc: PoDoc; t: Translate }) 
       <div className="ml-auto w-full max-w-sm">
         <TotalsBlock
           totals={doc.totals}
-          labels={{ subtotal: t("sales.lines.subtotal"), discountTotal: t("sales.lines.discountTotal"), taxable: t("sales.lines.taxable"), cgst: t("sales.lines.cgst"), sgst: t("sales.lines.sgst"), igst: t("sales.lines.igst"), total: t("sales.lines.total"), inWords: t("sales.lines.inWords") }}
+          taxDisplay={doc.taxDisplay}
+          labels={{ subtotal: t("sales.lines.subtotal"), discountTotal: t("sales.lines.discountTotal"), taxable: t("sales.lines.taxable"), cgst: t("sales.lines.cgst"), sgst: t("sales.lines.sgst"), igst: t("sales.lines.igst"), total: t("sales.lines.total"), inWords: t("sales.lines.inWords"), gst: t("documents.gst") }}
         />
       </div>
       {doc.terms && (

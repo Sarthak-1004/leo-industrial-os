@@ -133,26 +133,57 @@ describe("automatic reminders (COL-07)", () => {
   });
 });
 
-describe("digests (DIG-01)", () => {
-  it("figures match the dashboard summary, once per day", async () => {
+describe("digests (DIG-01/02/04)", () => {
+  // Today's weekly summary (Mondays) is checked separately; these look at the daily digests.
+  const daily = () =>
+    asOwnerDb("select user_id, template from messages where kind = 'digest' and template <> 'owner_weekly' and tenant_id = $1 order by user_id", [tenant]);
+
+  it("figures match the dashboard summary, once per day, with a digest for each role", async () => {
     await asOwnerDb("update memberships set digest_time = '00:00' where tenant_id = $1", [tenant]);
     await rpc(null, "worker_tick", { p_key: WORKER_KEY });
     await rpc(null, "worker_tick", { p_key: WORKER_KEY });
-    // Owner + accounts, once each (store has no receivables access; the other company's digest is its own).
-    const sent = await asOwnerDb("select user_id from messages where kind = 'digest' and tenant_id = $1 order by user_id", [tenant]);
-    expect(sent.map((r) => r.user_id)).toEqual([OWNER, ACCOUNTS]);
-    const [digest] = await asOwnerDb("select params, template, to_phone from messages where kind = 'digest' and user_id = $1", [OWNER]);
+    // Owner and accounts get collections; the store gets dispatches and stock (DIG-02). Once each.
+    expect((await daily()).map((r) => [r.user_id, r.template])).toEqual([
+      [OWNER, "owner_digest"], [ACCOUNTS, "accounts_digest"], [STORE, "store_digest"],
+    ]);
+    const [digest] = await asOwnerDb("select params, template, to_phone from messages where kind = 'digest' and template = 'owner_digest' and user_id = $1", [OWNER]);
     const summary = await rpc(OWNER, "collections_summary", { p_tenant: tenant });
     expect(digest).toMatchObject({ template: "owner_digest", to_phone: "919825041820" });
     expect((digest.params as { summary: unknown }).summary).toEqual(summary);
+    const [store] = await asOwnerDb("select params from messages where kind = 'digest' and user_id = $1", [STORE]);
+    // The store digest carries no money figures.
+    expect(Object.keys(store.params as object).sort()).toEqual(["company", "date", "dispatches_due", "due_list", "jobwork_near", "low", "low_items"]);
   });
 
   it("respect a member turning their digest off", async () => {
     await asOwnerDb("update memberships set digest_time = '00:00' where tenant_id = $1", [tenant]);
     await rpc(ACCOUNTS, "update_my_digest", { p_tenant: tenant, p_enabled: false, p_time: null });
+    await rpc(STORE, "update_my_digest", { p_tenant: tenant, p_enabled: false, p_time: null });
     await rpc(null, "worker_tick", { p_key: WORKER_KEY });
-    const sent = await asOwnerDb("select user_id from messages where kind = 'digest' and tenant_id = $1", [tenant]);
-    expect(sent.map((r) => r.user_id)).toEqual([OWNER]);
+    expect((await daily()).map((r) => r.user_id)).toEqual([OWNER]);
+  });
+
+  it("sends nothing a role may not see: a store member who asks for a digest gets no collections", async () => {
+    await asOwnerDb("update memberships set digest_time = '00:00' where tenant_id = $1", [tenant]);
+    const [params] = await asOwnerDb("select app.digest_params($1, $2, 'store', 'owner_digest') as p", [tenant, STORE]);
+    expect(params.p).toBeNull();
+  });
+
+  it("the Monday summary compares last week with the week before (DIG-04)", async () => {
+    await rpc(ACCOUNTS, "record_receipt", {
+      p_customer: customer, p_amount_paise: 50_000_00, p_received_on: daysAgo(3), p_mode: "upi", p_reference: "UTR1", p_notes: null, p_allocations: "[]",
+    });
+    const [{ p }] = await asOwnerDb("select app.weekly_params($1) as p", [tenant]);
+    const w = p as Record<string, unknown>;
+    expect(w).toMatchObject({ week_from: daysAgo(7), week_to: daysAgo(1), collected_week_paise: 50_000_00, collected_prev_paise: 0 });
+    expect(Object.keys(w)).toEqual(expect.arrayContaining(["collected_week_paise", "collected_prev_paise", "orders_week_paise", "enquiries_week", "summary"]));
+    // On a Monday the owner also gets it, once.
+    const [{ dow }] = await asOwnerDb("select extract(isodow from app.tenant_today($1))::int as dow", [tenant]);
+    await asOwnerDb("update memberships set digest_time = '00:00' where tenant_id = $1", [tenant]);
+    await rpc(null, "worker_tick", { p_key: WORKER_KEY });
+    await rpc(null, "worker_tick", { p_key: WORKER_KEY });
+    const weekly = await asOwnerDb("select user_id from messages where template = 'owner_weekly' and tenant_id = $1", [tenant]);
+    expect(weekly.map((r) => r.user_id)).toEqual(dow === 1 ? [OWNER] : []);
   });
 });
 

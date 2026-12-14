@@ -58,6 +58,31 @@ export const requests = {
       filters: alterId > 0 ? { LeoChanged: `$AlterID > ${Math.floor(alterId)}` } : {},
     }),
 
+  /** Ledgers under Sundry Creditors changed since `alterId`: suppliers (TALLY-02). */
+  suppliers: (company: string, alterId: number) =>
+    collectionRequest({
+      id: "LeoSuppliers",
+      type: "Ledger",
+      company,
+      childOf: "$$GroupSundryCreditors",
+      fetch: ["NAME", "GUID", "ALTERID", "PARTYGSTIN", "LEDGSTREGDETAILS.LIST", "ADDRESS.LIST", "LEDSTATENAME",
+        "BILLCREDITPERIOD", "LEDGERPHONE", "LEDGERMOBILE", "EMAIL", "LEDGERCONTACT"],
+      filters: alterId > 0 ? { LeoChanged: `$AlterID > ${Math.floor(alterId)}` } : {},
+    }),
+
+  /**
+   * Stock items changed since `alterId` (TALLY-05): name, base unit and closing quantity.
+   * HSN comes from the item's GST details (the last entry is the one in force).
+   */
+  stockItems: (company: string, alterId: number) =>
+    collectionRequest({
+      id: "LeoStockItems",
+      type: "StockItem",
+      company,
+      fetch: ["NAME", "GUID", "ALTERID", "BASEUNITS", "CLOSINGBALANCE", "GSTDETAILS.LIST"],
+      filters: alterId > 0 ? { LeoChanged: `$AlterID > ${Math.floor(alterId)}` } : {},
+    }),
+
   /** Every pending bill of a debtor: always a full snapshot, so settled bills can be detected (TALLY-03). */
   bills: (company: string) =>
     collectionRequest({
@@ -81,6 +106,20 @@ export const requests = {
         "ISCANCELLED", "ISOPTIONAL", "AMOUNT", "ALLLEDGERENTRIES.LIST"],
       filters: {
         LeoReceipt: "$$IsReceipt:$VoucherTypeName",
+        ...(alterId > 0 ? { LeoChanged: `$AlterID > ${Math.floor(alterId)}` } : {}),
+      },
+    }),
+
+  /** Credit note vouchers changed since `alterId` (TALLY-04). */
+  creditNotes: (company: string, alterId: number) =>
+    collectionRequest({
+      id: "LeoCreditNotes",
+      type: "Voucher",
+      company,
+      fetch: ["GUID", "ALTERID", "DATE", "VOUCHERNUMBER", "VOUCHERTYPENAME", "PARTYLEDGERNAME", "NARRATION",
+        "ISCANCELLED", "ISOPTIONAL", "AMOUNT", "ALLLEDGERENTRIES.LIST"],
+      filters: {
+        LeoCreditNote: "$$IsCreditNote:$VoucherTypeName",
         ...(alterId > 0 ? { LeoChanged: `$AlterID > ${Math.floor(alterId)}` } : {}),
       },
     }),

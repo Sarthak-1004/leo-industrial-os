@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
 import { Field, FormError, inputClass } from "@/components/ui/field";
 import type { FormState } from "@/lib/auth/actions";
+import { emailInvitation } from "@/lib/messaging/actions";
 import { changeRole, createInvite, type InviteState, revokeInvite, setMemberStatus } from "../actions";
 
 type RoleOption = { value: string; label: string };
@@ -25,6 +26,8 @@ export function InviteForm({
     copy: string;
     copied: string;
     share: string;
+    emailed: string;
+    emailUnavailable: string;
   };
 }) {
   const [state, action, pending] = useActionState(createInvite, {} as InviteState);
@@ -82,6 +85,8 @@ export function InviteForm({
       <FormError message={state.error} />
       {state.link && (
         <div role="status" className="flex flex-col gap-sm rounded-md bg-success-tint p-md text-success-text">
+          {state.emailedTo && <p className="text-label-md font-semibold">{labels.emailed.replace("{email}", state.emailedTo)}</p>}
+          {state.emailUnavailable && <p className="text-label-md">{labels.emailUnavailable}</p>}
           <p className="text-label-md">{labels.created}</p>
           <code className="break-all rounded-sm bg-surface px-sm py-xs font-mono text-mono-sm text-on-surface">
             {state.link}
@@ -180,6 +185,18 @@ export function RevokeInviteButton({ id, label }: { id: string; label: string })
       <Button type="submit" variant="ghost" icon="block" disabled={pending}>
         {label}
       </Button>
+    </form>
+  );
+}
+
+/** NOT-03: email a pending email invitation again (at most 3 a day each). */
+export function EmailInviteButton({ id, label }: { id: string; label: string }) {
+  const [state, action, pending] = useActionState(emailInvitation, {} as FormState);
+  return (
+    <form action={action} className="flex flex-col items-end gap-xs">
+      <input type="hidden" name="invitationId" value={id} />
+      <Button type="submit" variant="ghost" icon="mail" disabled={pending || state.ok}>{state.ok ? state.message : label}</Button>
+      <FormError message={state.error} />
     </form>
   );
 }

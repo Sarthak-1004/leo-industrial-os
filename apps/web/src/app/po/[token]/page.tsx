@@ -27,6 +27,7 @@ function toDoc(r: Row): PoDoc {
     supplier: { name: String(r.supplier), gstin: s(r.supplier_gstin), address: s(r.supplier_address) },
     lines: ((r.lines ?? []) as Row[]).map((l) => ({ description: String(l.description), hsn: s(l.hsn), qty: n(l.qty), unit: String(l.unit), ratePaise: n(l.rate_paise), discountPct: n(l.discount_pct), gstRate: n(l.gst_rate), taxablePaise: n(l.taxable_paise) })),
     totals: { subtotal: n(r.subtotal_paise), discount: n(r.discount_paise), taxable: n(r.taxable_paise), cgst: n(r.cgst_paise), sgst: n(r.sgst_paise), igst: n(r.igst_paise), total: n(r.total_paise), interstate: Boolean(r.interstate) },
+    taxDisplay: r.tax_display === "summary" ? "summary" : "detailed",
   };
 }
 

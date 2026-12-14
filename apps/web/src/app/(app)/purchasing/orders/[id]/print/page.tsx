@@ -33,7 +33,7 @@ async function Content({ params }: PageProps<"/purchasing/orders/[id]/print">) {
           number: po.number, status: po.status, orderDate: po.orderDate, expectedDate: po.expectedDate, terms: po.terms,
           company: { name: session.tenant.name, legalName: session.tenant.legal_name, gstin: session.tenant.gstin, address: session.tenant.address },
           supplier: { name: po.supplierName, gstin: supplier?.gstin ?? null, address: supplier?.address ?? null },
-          lines: po.lines, totals: po.totals,
+          lines: po.lines, totals: po.totals, taxDisplay: session.tenant.tax_display,
         }}
       />
     </div>

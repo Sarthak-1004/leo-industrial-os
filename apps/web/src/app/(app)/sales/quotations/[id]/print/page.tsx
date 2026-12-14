@@ -34,7 +34,7 @@ async function Content({ params }: PageProps<"/sales/quotations/[id]/print">) {
           number: q.number, version: q.version, status: q.status, quoteDate: q.quoteDate, validUntil: q.validUntil, terms: q.terms,
           company: { name: session.tenant.name, legalName: session.tenant.legal_name, gstin: session.tenant.gstin, address: session.tenant.address },
           customer: { name: q.customerName, gstin: customer?.customer.gstin ?? null, address: customer?.customer.billingAddress ?? null },
-          lines: q.lines, totals: q.totals,
+          lines: q.lines, totals: q.totals, taxDisplay: session.tenant.tax_display,
         }}
       />
     </div>

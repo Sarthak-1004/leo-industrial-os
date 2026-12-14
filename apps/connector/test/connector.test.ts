@@ -5,7 +5,7 @@ import { loadConfig } from "../src/config.ts";
 import { type ConnectorConfig, LeoApi } from "../src/leo/api.ts";
 import { CHUNK_SIZE, isScheduledSyncDue, runSync } from "../src/sync.ts";
 import { decodeTally, TallyClient } from "../src/tally/client.ts";
-import { dueDate, fetchBills, fetchCompanies, fetchLedgers, fetchReceipts, tallyDate } from "../src/tally/extract.ts";
+import { dueDate, fetchBills, fetchCompanies, fetchCreditNotes, fetchLedgers, fetchReceipts, fetchStockItems, fetchSuppliers, tallyDate } from "../src/tally/extract.ts";
 import { assertReadOnly, requests } from "../src/tally/xml.ts";
 
 const fixture = (name: string) => readFileSync(join(import.meta.dirname, "fixtures", name), "utf8");
@@ -17,7 +17,7 @@ function fakeTally() {
   const client = new TallyClient(async (xml) => {
     sent.push(xml);
     const id = xml.match(/<ID>(\w+)<\/ID>/)?.[1];
-    return fixture({ LeoCompanies: "companies.xml", LeoLedgers: "ledgers.xml", LeoBills: "bills.xml", LeoReceipts: "receipts.xml" }[id ?? ""] ?? "companies.xml");
+    return fixture({ LeoCompanies: "companies.xml", LeoLedgers: "ledgers.xml", LeoSuppliers: "suppliers.xml", LeoBills: "bills.xml", LeoReceipts: "receipts.xml", LeoCreditNotes: "credit_notes.xml", LeoStockItems: "stock_items.xml" }[id ?? ""] ?? "companies.xml");
   });
   return { client, sent };
 }
@@ -33,7 +33,7 @@ const remote: ConnectorConfig = {
 
 describe("read-only guarantee (TALLY-09)", () => {
   it("every built request is an Export", () => {
-    for (const xml of [requests.companies(), requests.ledgers("X", 5), requests.bills("X"), requests.receipts("X", 0)]) {
+    for (const xml of [requests.companies(), requests.ledgers("X", 5), requests.bills("X"), requests.receipts("X", 0), requests.stockItems("X", 3)]) {
       expect(() => assertReadOnly(xml)).not.toThrow();
     }
   });
@@ -75,6 +75,29 @@ describe("parsing Tally exports", () => {
     ]);
   });
 
+  it("reads stock items with base unit, closing quantity and HSN", async () => {
+    const { client } = fakeTally();
+    const items = await fetchStockItems(client, "Ankleshwar ChemWorks 2026-27", 0);
+    expect(items).toEqual([
+      { guid: "g-h2so4", name: "Sulphuric Acid 98%", unit: "kg", closing_qty: "1250.500", hsn: "2807", alter_id: 1480 },
+      { guid: "g-naoh", name: "Caustic Soda Flakes", unit: "Bags", closing_qty: "40", hsn: "", alter_id: 1482 },
+    ]);
+  });
+
+  it("reads creditor ledgers as suppliers", async () => {
+    const { client, sent } = fakeTally();
+    const suppliers = await fetchSuppliers(client, "Ankleshwar ChemWorks 2026-27", 0);
+    expect(sent[0]).toContain("$$GroupSundryCreditors");
+    expect(suppliers).toEqual([expect.objectContaining({ guid: "g-gacl", name: "Gujarat Alkalies Depot", gstin: "24AAACG1234F1Z5", credit_period: "30 Days", alter_id: 1470 })]);
+  });
+
+  it("reads credit notes with the party's amount", async () => {
+    const { client, sent } = fakeTally();
+    const notes = await fetchCreditNotes(client, "Ankleshwar ChemWorks 2026-27", 0);
+    expect(sent[0]).toContain("$$IsCreditNote:$VoucherTypeName");
+    expect(notes).toEqual([{ guid: "cn-5", party: "Patel Chemicals", date: "2026-12-10", number: "CN-5", narration: "Rate difference on INV-2207", amount: "5900", cancelled: false, alter_id: 2010 }]);
+  });
+
   it("decodes UTF-16 responses", () => {
     const utf16 = new Uint8Array([0xff, 0xfe, ...Buffer.from("<A>ગુ</A>", "utf16le")]);
     expect(decodeTally(utf16)).toBe("<A>ગુ</A>");
@@ -106,21 +129,53 @@ describe("sync run", () => {
     return { api: new LeoApi("https://leo.test", KEY, fetchImpl), calls };
   }
 
-  it("sends ledgers, bills and receipts, then finishes with new watermarks", async () => {
+  it("sends customers, suppliers, bills, receipts and credit notes, then finishes with new watermarks", async () => {
     const { client } = fakeTally();
     const { api, calls } = fakeLeo();
     const result = await runSync(client, api, remote);
-    expect(result.sent).toEqual({ ledgers: 2, bills: 2, receipts: 1 });
-    expect(calls.map((c) => c.path)).toEqual(["/runs", "/runs/run-1/chunks", "/runs/run-1/chunks", "/runs/run-1/chunks", "/runs/run-1/finish"]);
+    expect(result.sent).toEqual({ ledgers: 2, suppliers: 1, stock_items: 0, bills: 2, receipts: 1, credit_notes: 1 });
+    expect(calls.map((c) => c.path)).toEqual(["/runs", ...Array(5).fill("/runs/run-1/chunks"), "/runs/run-1/finish"]);
+    expect(calls.slice(1, 6).map((c) => c.body.kind)).toEqual(["ledgers", "suppliers", "bills", "receipts", "credit_notes"]);
     expect(calls[0].body).toMatchObject({ company: "Ankleshwar ChemWorks 2026-27", full: true });
-    expect(calls.at(-1)!.body).toMatchObject({ ok: true, watermarks: { ledgers_alter_id: 1460, vouchers_alter_id: 2001 } });
+    expect(calls.at(-1)!.body).toMatchObject({
+      ok: true,
+      watermarks: { ledgers_alter_id: 1460, vouchers_alter_id: 2001, suppliers_alter_id: 1470, credit_notes_alter_id: 2010 },
+    });
   });
 
   it("asks Tally only for changes after the watermarks", async () => {
     const { client, sent } = fakeTally();
-    await runSync(client, fakeLeo().api, { ...remote, since: { ledgers_alter_id: 1452, vouchers_alter_id: 2001 } });
+    await runSync(client, fakeLeo().api, {
+      ...remote,
+      since: { ledgers_alter_id: 1452, vouchers_alter_id: 2001, suppliers_alter_id: 1465, credit_notes_alter_id: 2008 },
+    });
     expect(sent.find((x) => x.includes("LeoLedgers"))).toContain("$AlterID &gt; 1452");
     expect(sent.find((x) => x.includes("LeoReceipts"))).toContain("$AlterID &gt; 2001");
+    expect(sent.find((x) => x.includes("LeoSuppliers"))).toContain("$AlterID &gt; 1465");
+    expect(sent.find((x) => x.includes("LeoCreditNotes"))).toContain("$AlterID &gt; 2008");
+  });
+
+  it("reads suppliers and credit notes in full when the server sends no watermark for them", async () => {
+    const { client, sent } = fakeTally();
+    await runSync(client, fakeLeo().api, { ...remote, since: { ledgers_alter_id: 1452, vouchers_alter_id: 2001 } });
+    expect(sent.find((x) => x.includes("LeoSuppliers"))).not.toContain("$AlterID");
+    expect(sent.find((x) => x.includes("LeoCreditNotes"))).not.toContain("$AlterID");
+  });
+
+  it("syncs stock items when the server asks for them (TALLY-05), right after suppliers", async () => {
+    const { client, sent } = fakeTally();
+    const { api, calls } = fakeLeo();
+    const result = await runSync(client, api, { ...remote, since: { ledgers_alter_id: 0, vouchers_alter_id: 0, stock_items_alter_id: 1475 } });
+    expect(result.sent.stock_items).toBe(2);
+    expect(sent.find((x) => x.includes("LeoStockItems"))).toContain("$AlterID &gt; 1475");
+    expect(calls.slice(1, 7).map((c) => c.body.kind)).toEqual(["ledgers", "suppliers", "stock_items", "bills", "receipts", "credit_notes"]);
+    expect(calls.at(-1)!.body).toMatchObject({ watermarks: { stock_items_alter_id: 1482 } });
+  });
+
+  it("does not read stock items for a server that predates stock sync", async () => {
+    const { client, sent } = fakeTally();
+    await runSync(client, fakeLeo().api, remote);
+    expect(sent.some((x) => x.includes("LeoStockItems"))).toBe(false);
   });
 
   it("reports failure to Leo when Tally fails mid-run", async () => {

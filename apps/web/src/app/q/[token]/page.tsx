@@ -13,7 +13,7 @@ type Public = {
   number: string; version: number; status: string; quote_date: string; valid_until: string; terms: string | null; interstate: boolean;
   subtotal_paise: number; discount_paise: number; taxable_paise: number; cgst_paise: number; sgst_paise: number; igst_paise: number; total_paise: number;
   company: string; company_legal_name: string | null; company_gstin: string | null; company_address: string | null;
-  customer: string; customer_gstin: string | null; customer_address: string | null; locale: string;
+  customer: string; customer_gstin: string | null; customer_address: string | null; locale: string; tax_display?: string;
   lines: { description: string; hsn: string | null; qty: number; unit: string; rate_paise: number; discount_pct: number; gst_rate: number; taxable_paise: number }[];
 };
 
@@ -50,6 +50,7 @@ async function Content({ params }: PageProps<"/q/[token]">) {
     customer: { name: data.customer, gstin: data.customer_gstin, address: data.customer_address },
     lines: data.lines.map((l) => ({ description: l.description, hsn: l.hsn, qty: Number(l.qty), unit: l.unit, ratePaise: l.rate_paise, discountPct: Number(l.discount_pct), gstRate: Number(l.gst_rate), taxablePaise: l.taxable_paise })),
     totals: { subtotal: data.subtotal_paise, discount: data.discount_paise, taxable: data.taxable_paise, cgst: data.cgst_paise, sgst: data.sgst_paise, igst: data.igst_paise, total: data.total_paise, interstate: data.interstate },
+    taxDisplay: data.tax_display === "summary" ? "summary" : "detailed",
   };
   return (
     <main lang={locale} className="min-h-screen bg-canvas p-md print:bg-white lg:p-lg">

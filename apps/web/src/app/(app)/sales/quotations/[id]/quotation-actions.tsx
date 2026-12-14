@@ -9,6 +9,7 @@ import { fill } from "@/i18n/config";
 import type { Messages } from "@/i18n/messages/en";
 import type { FormState } from "@/lib/auth/actions";
 import { quotationAction, shareQuotation, type ShareState } from "@/lib/sales/actions";
+import { AttachmentUploader } from "@/components/attachments/attachment-uploader";
 
 function Intent({ id, intent, label, icon, variant = "secondary", children }: {
   id: string;
@@ -31,7 +32,7 @@ function Intent({ id, intent, label, icon, variant = "secondary", children }: {
 }
 
 /** Lifecycle of a sent quotation: share, accept/reject with evidence, convert, revise, duplicate. */
-export function QuotationActions({ id, status, isLatest, phone, order, canCreate, canOrder, labels }: {
+export function QuotationActions({ id, status, isLatest, phone, order, canCreate, canOrder, labels, attachmentLabels }: {
   id: string;
   status: string;
   isLatest: boolean;
@@ -40,6 +41,8 @@ export function QuotationActions({ id, status, isLatest, phone, order, canCreate
   canCreate: boolean;
   canOrder: boolean;
   labels: Messages["sales"]["quotations"] & { copy: string; copied: string; whatsapp: string };
+  /** Null in demo mode, where nothing can be uploaded. */
+  attachmentLabels: Messages["attachments"] | null;
 }) {
   const [share, shareAction, sharing] = useActionState(shareQuotation, {} as ShareState);
   const [copied, setCopied] = useState(false);
@@ -75,6 +78,10 @@ export function QuotationActions({ id, status, isLatest, phone, order, canCreate
           {decision && (
             <Intent id={id} intent={decision} label={decision === "accept" ? labels.accept : labels.reject} variant="primary">
               <Field label={decision === "accept" ? labels.evidence : labels.rejectReason} name="text" required maxLength={1000} />
+              {/* QUO-09: the customer's PO, email or chat screenshot is kept with the quotation. */}
+              {attachmentLabels && (
+                <AttachmentUploader entityType="quotation" entityId={id} labels={attachmentLabels} hint={labels.evidenceFileHint} camera />
+              )}
             </Intent>
           )}
         </div>

@@ -40,7 +40,16 @@ export type Connector = {
   lastError: string | null;
   syncRequestedAt: string | null;
 };
-export type StagedSummary = { ledgers: number; bills: number; receipts: number; pendingPaise: number; manualOpen: number };
+export type StagedSummary = {
+  ledgers: number;
+  suppliers: number;
+  bills: number;
+  receipts: number;
+  creditNotes: number;
+  stockItems: number;
+  pendingPaise: number;
+  manualOpen: number;
+};
 export type MappingRow = { ledger: string; gstin: string | null; match: "tally_id" | "gstin" | "name" | "new"; customerName: string | null };
 export type SyncRun = { id: string; startedAt: string; status: string; counts: Record<string, number>; errors: { kind: string; item: string; error: string }[]; error: string | null };
 export type UnmatchedReceipt = { id: string; customerId: string; customerName: string; amountPaise: number; receivedOn: string; reference: string | null };
@@ -89,7 +98,16 @@ export async function getTallySettings(session: Session): Promise<TallySettings>
   return {
     connector,
     staged: s
-      ? { ledgers: Number(s.ledgers), bills: Number(s.bills), receipts: Number(s.receipts), pendingPaise: Number(s.pending_paise), manualOpen: Number(s.manual_open) }
+      ? {
+          ledgers: Number(s.ledgers),
+          suppliers: Number(s.suppliers ?? 0),
+          bills: Number(s.bills),
+          receipts: Number(s.receipts),
+          creditNotes: Number(s.credit_notes ?? 0),
+          stockItems: Number(s.stock_items ?? 0),
+          pendingPaise: Number(s.pending_paise),
+          manualOpen: Number(s.manual_open),
+        }
       : null,
     mapping: ((mapping.data ?? []) as Record<string, unknown>[]).map((m) => ({
       ledger: String(m.ledger),
@@ -141,5 +159,51 @@ function demoSettings(): TallySettings {
       { id: "r1", startedAt: iso(74), status: "failed", counts: {}, errors: [], error: "Tally HTTP 503" },
     ],
     unmatched: [],
+  };
+}
+
+// ---------------------------------------------------------------------------
+// TALLY-05 stock items and units
+// ---------------------------------------------------------------------------
+export type TallyUnit = { tallyUnit: string; unit: string | null; mapped: boolean; items: number };
+export type TallyItemPreview = { name: string; unit: string; closing: number | null; match: "tally_id" | "tally_name" | "name" | "new"; itemId: string | null; itemName: string | null };
+export type TallyItemsSettings = { connected: boolean; units: TallyUnit[]; items: TallyItemPreview[]; companyUnits: string[]; importStock: boolean };
+
+export async function getTallyItemsSettings(session: Session): Promise<TallyItemsSettings> {
+  if (session.demo) {
+    return {
+      connected: true,
+      companyUnits: ["kg", "MT", "L", "KL", "drum", "bag", "nos"],
+      importStock: false,
+      units: [{ tallyUnit: "kg", unit: "kg", mapped: true, items: 0 }, { tallyUnit: "Bags", unit: null, mapped: false, items: 0 }],
+      items: [],
+    };
+  }
+  const supabase = await createSupabaseServerClient();
+  const [{ data: connector }, { data: tenant }, units, items] = await Promise.all([
+    supabase.from("tally_connectors").select("id").eq("tenant_id", session.tenant.id).is("revoked_at", null).maybeSingle(),
+    supabase.from("tenants").select("units, tally_import_stock").eq("id", session.tenant.id).single(),
+    supabase.rpc("tally_units", { p_tenant: session.tenant.id }),
+    supabase.rpc("tally_item_preview", { p_tenant: session.tenant.id }),
+  ]);
+  const t = (tenant ?? {}) as { units?: string[]; tally_import_stock?: boolean };
+  return {
+    connected: Boolean(connector),
+    companyUnits: t.units ?? [],
+    importStock: Boolean(t.tally_import_stock),
+    units: ((units.data ?? []) as Record<string, unknown>[]).map((u) => ({
+      tallyUnit: String(u.tally_unit),
+      unit: (u.unit as string | null) ?? null,
+      mapped: Boolean(u.mapped),
+      items: Number(u.items ?? 0),
+    })),
+    items: ((items.data ?? []) as Record<string, unknown>[]).map((i) => ({
+      name: String(i.name),
+      unit: String(i.unit ?? ""),
+      closing: i.closing === null || i.closing === undefined || i.closing === "" ? null : Number(i.closing),
+      match: i.match as TallyItemPreview["match"],
+      itemId: (i.item_id as string | null) ?? null,
+      itemName: (i.item_name as string | null) ?? null,
+    })),
   };
 }

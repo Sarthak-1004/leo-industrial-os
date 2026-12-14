@@ -17,6 +17,7 @@ import { lineFromDoc } from "@/lib/sales/lines";
 import { QuotationBuilder } from "../quotation-builder";
 import { totalsLabels } from "../totals-labels";
 import { QuotationActions } from "./quotation-actions";
+import { AttachmentsCard } from "@/components/attachments/attachments-card";
 
 export const metadata = { title: "Quotation" };
 
@@ -101,7 +102,7 @@ async function Content({ params }: PageProps<"/sales/quotations/[id]">) {
             number: q.number, version: q.version, status: q.status, quoteDate: q.quoteDate, validUntil: q.validUntil, terms: q.terms,
             company: { name: session.tenant.name, legalName: session.tenant.legal_name, gstin: session.tenant.gstin, address: session.tenant.address },
             customer: { name: q.customerName, gstin: customer?.customer.gstin ?? null, address: customer?.customer.billingAddress ?? null },
-            lines: q.lines, totals: q.totals,
+            lines: q.lines, totals: q.totals, taxDisplay: session.tenant.tax_display,
           }}
         />
         <QuotationActions
@@ -113,8 +114,10 @@ async function Content({ params }: PageProps<"/sales/quotations/[id]">) {
           canCreate={canCreate}
           canOrder={can(session, "orders.create")}
           labels={{ ...m.sales.quotations, copy: t("reminders.copyLink"), copied: t("reminders.copied"), whatsapp: t("customer360.whatsapp") }}
+          attachmentLabels={session.demo ? null : m.attachments}
         />
       </div>
+      <AttachmentsCard session={session} type="quotation" entityId={id} t={t} labels={m.attachments} />
     </>
   );
 }

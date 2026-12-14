@@ -17,6 +17,9 @@ export type TemplateKey =
   | "payment_reminder_msme"
   | "owner_digest"
   | "accounts_digest"
+  | "sales_digest"
+  | "store_digest"
+  | "owner_weekly"
   | "dispatch_update"
   | "report_collections"
   | "report_sales"
@@ -72,6 +75,32 @@ export const TEMPLATES: Record<TemplateKey, Template> = {
       en: "Good morning. To collect today for {{1}}, {{2}}: {{3}} overdue across {{4}} accounts. Promises due today: {{5}}. Call first: {{6}}. Open Leo: {{7}}",
       gu: "સુપ્રભાત. {{1}} માટે આજની વસૂલાત, {{2}}: {{4}} ખાતામાં {{3}} મુદત વીતેલ. આજે ચૂકવણીના વચનો: {{5}}. પહેલા ફોન કરો: {{6}}. Leo ખોલો: {{7}}",
       hi: "सुप्रभात. {{1}} के लिए आज की वसूली, {{2}}: {{4}} खातों में {{3}} अतिदेय. आज के भुगतान वादे: {{5}}. पहले फ़ोन करें: {{6}}. Leo खोलें: {{7}}",
+    },
+  },
+  // DIG-02 role digests: sales (follow-ups, quotes) and store (dispatches, stock). No money figures for the store.
+  sales_digest: {
+    params: ["company", "date", "followups", "follow_list", "quotes_expiring", "orders_due", "app_link"],
+    body: {
+      en: "Good morning. Sales for {{1}}, {{2}}: {{3}} enquiry follow-ups due ({{4}}). Quotations expiring in 3 days: {{5}}. Orders due for delivery: {{6}}. Open Leo: {{7}}",
+      gu: "સુપ્રભાત. {{1}} વેચાણ, {{2}}: {{3}} પૂછપરછ ફોલો-અપ બાકી ({{4}}). 3 દિવસમાં પૂરા થતા ક્વોટેશન: {{5}}. ડિલિવરી માટે બાકી ઓર્ડર: {{6}}. Leo ખોલો: {{7}}",
+      hi: "सुप्रभात. {{1}} बिक्री, {{2}}: {{3}} पूछताछ फ़ॉलो-अप बाकी ({{4}}). 3 दिन में समाप्त होने वाले कोटेशन: {{5}}. डिलीवरी के लिए बाकी ऑर्डर: {{6}}. Leo खोलें: {{7}}",
+    },
+  },
+  store_digest: {
+    params: ["company", "date", "dispatches_due", "due_list", "low", "low_items", "jobwork_near", "app_link"],
+    body: {
+      en: "Good morning. Store for {{1}}, {{2}}: {{3}} orders due for dispatch ({{4}}). Below minimum stock: {{5}} items ({{6}}). Job-work challans near the return deadline: {{7}}. Open Leo: {{8}}",
+      gu: "સુપ્રભાત. {{1}} સ્ટોર, {{2}}: {{3}} ઓર્ડર રવાનગી માટે બાકી ({{4}}). ન્યૂનતમથી ઓછો સ્ટોક: {{5}} આઇટમ ({{6}}). પરત તારીખ નજીક જોબ-વર્ક ચલણ: {{7}}. Leo ખોલો: {{8}}",
+      hi: "सुप्रभात. {{1}} स्टोर, {{2}}: {{3}} ऑर्डर रवानगी के लिए बाकी ({{4}}). न्यूनतम से कम स्टॉक: {{5}} आइटम ({{6}}). वापसी तिथि के पास जॉब-वर्क चालान: {{7}}. Leo खोलें: {{8}}",
+    },
+  },
+  // DIG-04 weekly owner summary, Monday morning: last week against the week before.
+  owner_weekly: {
+    params: ["company", "week", "collected_week", "collected_prev", "orders_week", "orders_prev", "enquiries_week", "enquiries_prev", "outstanding", "overdue", "app_link"],
+    body: {
+      en: "Leo weekly summary for {{1}}, {{2}}. Collected: {{3}} (week before: {{4}}). Orders booked: {{5}} (week before: {{6}}). New enquiries: {{7}} (week before: {{8}}). Outstanding now: {{9}}, overdue: {{10}}. Details: {{11}}",
+      gu: "{{1}} માટે Leo સાપ્તાહિક સારાંશ, {{2}}. વસૂલ: {{3}} (આગલું અઠવાડિયું: {{4}}). બુક થયેલ ઓર્ડર: {{5}} (આગલું અઠવાડિયું: {{6}}). નવી પૂછપરછ: {{7}} (આગલું અઠવાડિયું: {{8}}). હાલ બાકી: {{9}}, મુદત વીતેલ: {{10}}. વિગત: {{11}}",
+      hi: "{{1}} के लिए Leo साप्ताहिक सारांश, {{2}}. वसूली: {{3}} (पिछला सप्ताह: {{4}}). बुक हुए ऑर्डर: {{5}} (पिछला सप्ताह: {{6}}). नई पूछताछ: {{7}} (पिछला सप्ताह: {{8}}). अभी बकाया: {{9}}, अतिदेय: {{10}}. विवरण: {{11}}",
     },
   },
   // DASH-06 scheduled reports (staff bot). {{3}} in collections/sales is the period in days.
@@ -158,6 +187,20 @@ export function paramValues(params: Record<string, unknown>, extras: { link?: st
     jobwork_near: String(params.jobwork_near ?? 0),
     action_count: String(params.action_count ?? 0),
     actions: String(params.actions || "—"),
+    followups: String(params.followups ?? 0),
+    follow_list: String(params.follow_list || "—"),
+    quotes_expiring: String(params.quotes_expiring ?? 0),
+    orders_due: String(params.orders_due ?? 0),
+    dispatches_due: String(params.dispatches_due ?? 0),
+    due_list: String(params.due_list || "—"),
+    low_items: String(params.low_items || "—"),
+    week: params.week_from && params.week_to ? `${formatDay(String(params.week_from))} – ${formatDay(String(params.week_to))}` : "",
+    collected_week: formatINRCompact(Number(params.collected_week_paise ?? 0)),
+    collected_prev: formatINRCompact(Number(params.collected_prev_paise ?? 0)),
+    orders_week: formatINRCompact(Number(params.orders_week_paise ?? 0)),
+    orders_prev: formatINRCompact(Number(params.orders_prev_paise ?? 0)),
+    enquiries_week: String(params.enquiries_week ?? 0),
+    enquiries_prev: String(params.enquiries_prev ?? 0),
   };
   return Object.fromEntries(Object.entries(values).map(([k, v]) => [k, clean(v) || "—"]));
 }

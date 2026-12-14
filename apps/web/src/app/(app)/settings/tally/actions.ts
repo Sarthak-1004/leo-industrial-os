@@ -68,3 +68,31 @@ export async function requestSync(_prev: FormState, formData: FormData): Promise
 export async function approveMapping(_prev: FormState, formData: FormData): Promise<FormState> {
   return simple("approve_tally_mapping", (p_tenant, f) => ({ p_tenant, p_replace_manual: f.get("replaceManual") === "on" }), formData);
 }
+
+/** TALLY-05: which Leo unit each Tally unit is. A blank choice leaves the unit unmapped. */
+export async function saveTallyUnits(_prev: FormState, f: FormData): Promise<FormState> {
+  const session = await guard();
+  if (!("tenant" in session)) return session;
+  const map: Record<string, string | null> = {};
+  for (const [key, value] of f.entries()) {
+    if (key.startsWith("unit:")) map[key.slice(5)] = String(value).trim() || null;
+  }
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.rpc("save_tally_unit_map", { p_tenant: session.tenant.id, p: map });
+  if (error) return fail(error.message.includes("unknown unit") ? "tally.items.unknownUnit" : dbErrorKey(error.message));
+  revalidatePath("/settings/tally/items");
+  const { t } = await getTranslator();
+  return { ok: true, message: t("tally.items.unitsSaved") };
+}
+
+/** TALLY-05: bring Tally's closing stock in once, as opening stock for items with no stock history. */
+export async function setTallyImportStock(_prev: FormState, f: FormData): Promise<FormState> {
+  const session = await guard();
+  if (!("tenant" in session)) return session;
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.rpc("set_tally_import_stock", { p_tenant: session.tenant.id, p_on: f.get("on") === "on" });
+  if (error) return fail(dbErrorKey(error.message));
+  revalidatePath("/settings/tally/items");
+  const { t } = await getTranslator();
+  return { ok: true, message: t("tally.items.stockSaved") };
+}

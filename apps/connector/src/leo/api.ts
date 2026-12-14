@@ -7,14 +7,22 @@ export type ConnectorConfig = {
   status: "awaiting_mapping" | "active" | "revoked";
   company: string | null;
   sync_requested: boolean;
-  since: { ledgers_alter_id: number; vouchers_alter_id: number };
+  /** Supplier and credit-note watermarks are absent on servers before Phase 9: treat as 0. */
+  since: {
+    ledgers_alter_id: number;
+    vouchers_alter_id: number;
+    suppliers_alter_id?: number;
+    credit_notes_alter_id?: number;
+    /** Absent on servers before Phase 10, which do not accept stock items: then they are not read. */
+    stock_items_alter_id?: number;
+  };
   interval_minutes: number;
   timezone: string;
   /** TALLY-10: the company enabled write-back in Leo, and how many approved vouchers wait. */
   writeback_enabled?: boolean;
   writeback_pending?: number;
 };
-export type Kind = "ledgers" | "bills" | "receipts";
+export type Kind = "ledgers" | "bills" | "receipts" | "suppliers" | "credit_notes" | "stock_items";
 
 export class LeoApiError extends Error {
   readonly status: number;
