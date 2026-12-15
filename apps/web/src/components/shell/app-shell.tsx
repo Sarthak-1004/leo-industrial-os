@@ -7,6 +7,7 @@ import { can, getSession } from "@/lib/auth/session";
 import { getUnreadCount } from "@/lib/data/messaging";
 import { getTallyStatus } from "@/lib/data/tally";
 import { ago, isStale } from "@/lib/relative-time";
+import { addDaysIso, formatDay, todayIso } from "@/lib/format";
 import { LanguageSwitcher } from "./language-switcher";
 import { BOTTOM_NAV_ITEMS, SIDEBAR_ITEMS, visibleItems } from "./navigation";
 import { BottomNav, SidebarNav } from "./sidebar-nav";
@@ -43,6 +44,16 @@ export async function AppShell({ children }: { children: ReactNode }) {
   const tallyStale = tally?.enabled ? isStale(tally.lastSuccessAt) : false;
   const syncLabel = tally?.enabled
     ? t(tallyStale ? "topbar.tallyStale" : "topbar.tallySyncedWhen", { when: ago(tally.lastSuccessAt, t) })
+    : null;
+
+  // BILL-03: say plainly when the trial is ending, payment is overdue, or the company is read-only.
+  const { billing } = session;
+  const today = todayIso(tenant.timezone);
+  const trialSoon = billing.state === "trial" && billing.trialEndsOn !== null && billing.trialEndsOn <= addDaysIso(today, 7);
+  const billingBanner =
+    billing.state === "suspended" ? { danger: true, text: t("billing.banner.suspended") }
+    : billing.state === "grace" ? { danger: false, text: t("billing.banner.grace", { date: billing.graceEndsOn ? formatDay(billing.graceEndsOn) : "—" }) }
+    : trialSoon ? { danger: false, text: t("billing.banner.trial", { date: formatDay(billing.trialEndsOn!) }) }
     : null;
 
   return (
@@ -141,6 +152,12 @@ export async function AppShell({ children }: { children: ReactNode }) {
         {session.demo && (
           <p className="bg-warning-tint px-md py-xs text-center text-label-md text-warning-text lg:px-lg">
             {t("common.demoBanner")}
+          </p>
+        )}
+        {billingBanner && (
+          <p role="status" className={`px-md py-xs text-center text-label-md lg:px-lg print:hidden ${billingBanner.danger ? "bg-danger-tint text-danger-text" : "bg-warning-tint text-warning-text"}`}>
+            {billingBanner.text}
+            {can(session, "billing.manage") && <> · <Link href="/settings/billing" className="font-semibold underline">{t("billing.banner.pay")}</Link></>}
           </p>
         )}
         <main className="flex flex-1 flex-col gap-lg p-md pb-24 lg:p-lg lg:pb-lg">{children}</main>

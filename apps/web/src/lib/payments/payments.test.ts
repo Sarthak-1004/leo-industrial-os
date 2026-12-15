@@ -1,7 +1,7 @@
 import { createHmac } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { lookupGstin, parseGstinResponse } from "./gstin";
-import { createRazorpayLink, parsePaidEvent, verifyRazorpaySignature } from "./razorpay";
+import { cancelRazorpaySubscription, createRazorpayLink, createRazorpaySubscription, leoBillingKeys, parsePaidEvent, parseSubscriptionEvent, verifyRazorpaySignature } from "./razorpay";
 
 describe("Razorpay webhooks", () => {
   const body = JSON.stringify({ event: "payment_link.paid" });
@@ -71,5 +71,36 @@ describe("GSTIN lookup", () => {
     expect(headers["x-api-key"]).toBe("k1");
     const down = (async () => new Response("", { status: 503 })) as unknown as typeof fetch;
     expect(await lookupGstin("24AAACN1234F1Z5", env, down)).toBeNull();
+  });
+});
+
+describe("Razorpay subscriptions (BILL-05)", () => {
+  it("reads a charged subscription event", () => {
+    const event = {
+      event: "subscription.charged",
+      payload: {
+        subscription: { entity: { id: "sub_A1", status: "active", current_end: Date.UTC(2027, 11, 31, 20) / 1000 } },
+        payment: { entity: { id: "pay_B2", amount: 17998800 } },
+      },
+    };
+    expect(parseSubscriptionEvent(event)).toEqual({ type: "subscription.charged", subscriptionId: "sub_A1", status: "active", periodEnd: "2028-01-01", amountPaise: 17998800, paymentId: "pay_B2" });
+    expect(parseSubscriptionEvent({ event: "payment_link.paid", payload: {} })).toBeNull();
+    expect(parseSubscriptionEvent({ event: "subscription.halted", payload: { subscription: { entity: { id: "sub_A1", status: "halted" } } } }))
+      .toMatchObject({ type: "subscription.halted", periodEnd: null, amountPaise: null });
+  });
+
+  it("creates and cancels subscriptions with Leo's keys", async () => {
+    const calls: { url: string; body: unknown }[] = [];
+    const fake = (async (url: string, init: RequestInit) => {
+      calls.push({ url, body: JSON.parse(String(init.body)) });
+      return new Response(JSON.stringify({ id: "sub_X", short_url: "https://rzp.io/i/sub" }));
+    }) as unknown as typeof fetch;
+    const auth = { keyId: "rzp_live_L", keySecret: "s" };
+    expect(await createRazorpaySubscription(auth, { planId: "plan_P", interval: "year", tenantId: "t1" }, fake)).toEqual({ id: "sub_X", shortUrl: "https://rzp.io/i/sub" });
+    await cancelRazorpaySubscription(auth, "sub_X", fake);
+    expect(calls.map((c) => c.url)).toEqual(["https://api.razorpay.com/v1/subscriptions", "https://api.razorpay.com/v1/subscriptions/sub_X/cancel"]);
+    expect(calls[0].body).toMatchObject({ plan_id: "plan_P", total_count: 10, notes: { tenant_id: "t1" } });
+    expect(calls[1].body).toEqual({ cancel_at_cycle_end: 1 });
+    expect(leoBillingKeys({} as NodeJS.ProcessEnv)).toBeNull();
   });
 });

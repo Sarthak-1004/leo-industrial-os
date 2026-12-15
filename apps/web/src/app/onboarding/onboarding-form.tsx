@@ -14,6 +14,8 @@ export type OnboardingLabels = {
   defaultLanguage: string;
   optional: string;
   create: string;
+  pack: string;
+  packs: { value: string; label: string }[];
 };
 
 export function OnboardingForm({ labels, defaultLocale }: { labels: OnboardingLabels; defaultLocale: string }) {
@@ -43,6 +45,11 @@ export function OnboardingForm({ labels, defaultLocale }: { labels: OnboardingLa
           <option value="en">English</option>
           <option value="gu">ગુજરાતી</option>
           <option value="hi">हिंदी</option>
+        </select>
+      </Field>
+      <Field label={labels.pack} name="pack">
+        <select name="pack" defaultValue={v("pack", "general")} className={inputClass}>
+          {labels.packs.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
         </select>
       </Field>
       <Button type="submit" variant="primary" className="min-h-12" disabled={pending}>

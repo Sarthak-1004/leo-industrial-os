@@ -68,6 +68,14 @@ Messages are queued in the database and sent by a worker, so a failed send never
 6. **Batch certificates.** On a batch-tracked item's page, upload each batch's COA / MSDS. Once the batch is dispatched against an order, the order link shows the certificates for download (short-lived signed links, only while the link is live).
 7. **Store digest** now counts purchase deliveries due or late. The `store_digest` template gained a parameter, so resubmit it in Meta.
 
+### Billing, industry packs and business cards (Phase 12)
+
+1. **Platform admin.** Make yourself a platform admin once in the Supabase SQL editor: `insert into app.platform_admins (user_id) values ('<your auth user id>');`. A **Platform** tab then appears in Settings (`/platform`). There you create plans (prices, users, modules, WhatsApp and AI allowances, trial days); prices exist only there, never in code. Mark one plan **Trial for new companies** to start every new company on its trial. For each company you can set the plan, trial end, paid-until date, grace days and any overrides. A company with no subscription (all existing companies, pilots) keeps full access.
+2. **Access rules (enforced in the database).** The plan's modules (sales, stock, purchasing) limit what members can do. Seats limit invitations and active users. After the paid-until or trial date, a published grace period follows (15 days by default); after that the company is **read-only**: everything can still be viewed and exported, the owner can still pay, nothing is deleted, and queued WhatsApp/email messages wait until payment.
+3. **Self-serve checkout (Razorpay Subscriptions).** In Leo's own Razorpay account, create a plan for each monthly/annual price and enter the `plan_…` IDs on the Platform page. Set `LEO_RAZORPAY_KEY_ID`, `LEO_RAZORPAY_KEY_SECRET` and `LEO_RAZORPAY_WEBHOOK_SECRET`, and add a webhook to `https://<your-app>/api/billing/razorpay` with the `subscription.*` events. Owners then pay from **Settings → Plan & billing**; each event is verified, recorded once in the billing history, and the paid-until date follows Razorpay's billing period. Publish the grace and cancellation policy in your terms as well (it is shown on the billing page).
+4. **Industry packs.** **Settings → Industry pack** (or the onboarding form) chooses Chemicals, Industrial distribution or General. A pack suggests units and item categories, turns on batch tracking for new items (chemicals), and fills default quotation terms only if the company has none.
+5. **Business cards.** **Scan business card** on the new-customer form reads a photo with Claude (`ANTHROPIC_API_KEY`) and fills the empty fields; the person checks and saves. The photo is not stored, and only metadata is logged.
+
 The first person to sign in creates a company on `/onboarding` and becomes its owner. They invite the team from **Settings → Users & roles**; the invite link can be shared on WhatsApp.
 
 ## Conventions

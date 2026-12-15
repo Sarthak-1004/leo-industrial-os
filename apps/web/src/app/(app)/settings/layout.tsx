@@ -1,13 +1,11 @@
 import { getTranslator } from "@/i18n/server";
 import { can, getSession } from "@/lib/auth/session";
+import { isPlatformAdmin } from "@/lib/data/billing";
 import { SettingsTabs, type SettingsTab } from "./settings-tabs";
 
 export default async function SettingsLayout({ children }: LayoutProps<"/settings">) {
   const [{ t }, session] = await Promise.all([getTranslator(), getSession()]);
-  const soon = (label: string, phase: string): SettingsTab => ({
-    label,
-    comingIn: t("settings.comingIn", { phase }),
-  });
+  const platformAdmin = await isPlatformAdmin(session);
   const tabs: SettingsTab[] = [
     ...(can(session, "settings.view") ? [{ href: "/settings", label: t("settings.tabs.company") }] : []),
     ...(can(session, "users.view") ? [{ href: "/settings/users", label: t("settings.tabs.users") }] : []),
@@ -22,8 +20,10 @@ export default async function SettingsLayout({ children }: LayoutProps<"/setting
     ...(can(session, "quotations.approve") ? [{ href: "/settings/price-lists", label: t("admin.priceLists.tab") }] : []),
     ...(can(session, "settings.manage") ? [{ href: "/settings/payments", label: t("admin.payments.tab") }] : []),
     { href: "/settings/security", label: t("settings.tabs.security") },
+    ...(can(session, "settings.manage") ? [{ href: "/settings/pack", label: t("packs.tab") }] : []),
     ...(session.role === "owner" ? [{ href: "/settings/data", label: t("settings.tabs.data") }] : []),
-    soon(t("settings.tabs.billing"), "Phase 12"),
+    ...(can(session, "billing.manage") ? [{ href: "/settings/billing", label: t("settings.tabs.billing") }] : []),
+    ...(platformAdmin ? [{ href: "/platform", label: t("platform.title") }] : []),
   ];
 
   return (

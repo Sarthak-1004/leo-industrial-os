@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field, FormError, inputClass } from "@/components/ui/field";
 import { GstinFetch } from "@/components/ui/gstin-fetch";
+import { CardScan } from "@/components/ui/card-scan";
 import type { Messages } from "@/i18n/messages/en";
 import type { Customer, Member } from "@/lib/data/types";
 import { createCustomer, type CustomerFormState, updateCustomer } from "./actions";
@@ -19,6 +20,7 @@ export function CustomerForm({
   optional,
   defaultLocale,
   gstLabels,
+  cardLabels,
 }: {
   customer?: Customer;
   members: Member[];
@@ -27,6 +29,8 @@ export function CustomerForm({
   defaultLocale: string;
   /** CRM-06: offers "Fetch details" from the GSTIN. */
   gstLabels?: { fetch: string; fetched: string };
+  /** CRM-08: offered on new customers. */
+  cardLabels?: { scan: string; reading: string; filled: string };
 }) {
   const editing = Boolean(customer);
   const [state, action, pending] = useActionState(editing ? updateCustomer : createCustomer, {} as CustomerFormState);
@@ -72,6 +76,7 @@ export function CustomerForm({
 
       <Card className={section}>
         <h2 className={heading}>{labels.sectionCompany}</h2>
+        {cardLabels && !customer && <CardScan labels={cardLabels} />}
         <div className="grid gap-md md:grid-cols-2">
           <Field label={labels.name} name="name" defaultValue={v("name", customer?.name)} required maxLength={200} error={fe.name} className="md:col-span-2" />
           <Field label={labels.code} name="code" defaultValue={v("code", customer?.code)} optionalLabel={optional} maxLength={40} error={fe.code} />

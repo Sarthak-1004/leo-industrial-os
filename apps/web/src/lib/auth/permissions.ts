@@ -107,3 +107,27 @@ export function isRole(value: unknown): value is Role {
 export function isPermission(value: unknown): value is Permission {
   return typeof value === "string" && (PERMISSIONS as readonly string[]).includes(value);
 }
+
+/** Modules a plan can leave out (BILL-01); everything else is always included. */
+export const BILLING_MODULES = ["sales", "inventory", "purchasing"] as const;
+export type BillingModule = (typeof BILLING_MODULES)[number];
+export type BillingState = "unmanaged" | "trial" | "active" | "grace" | "suspended";
+
+function moduleOf(permission: Permission): BillingModule | null {
+  const area = permission.split(".")[0];
+  if (area === "enquiries" || area === "quotations" || area === "orders") return "sales";
+  if (area === "inventory") return "inventory";
+  if (area === "purchasing") return "purchasing";
+  return null;
+}
+
+/**
+ * What the plan allows, mirroring app.billing_allows in the database (which enforces it): modules
+ * outside the plan are hidden, and a suspended company is read-only but may still pay and export.
+ */
+export function billingAllows(permission: Permission, billing: { state: BillingState; modules: readonly string[] | null }): boolean {
+  const mod = moduleOf(permission);
+  if (billing.modules && mod && !billing.modules.includes(mod)) return false;
+  if (billing.state !== "suspended") return true;
+  return permission.endsWith(".view") || permission.endsWith(".export") || permission === "billing.manage";
+}
