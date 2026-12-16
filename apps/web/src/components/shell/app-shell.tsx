@@ -48,7 +48,7 @@ export async function AppShell({ children }: { children: ReactNode }) {
   return (
     <div lang={locale} className="flex min-h-screen">
       {/* Desktop sidebar */}
-      <aside className="sticky top-0 hidden h-screen w-[232px] shrink-0 flex-col border-r border-navy-hover bg-navy text-on-navy lg:flex">
+      <aside className="sticky top-0 hidden h-screen w-[232px] shrink-0 flex-col border-r border-navy-hover bg-navy text-on-navy lg:flex print:hidden">
         <div className="flex h-14 shrink-0 items-center justify-between border-b border-navy-hover px-md">
           <Link href="/" className="flex items-center gap-sm text-title-md">
             <LeoMark />
@@ -80,29 +80,25 @@ export async function AppShell({ children }: { children: ReactNode }) {
 
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Top bar */}
-        <header className="sticky top-0 z-10 flex h-14 shrink-0 items-center justify-between gap-md border-b border-border bg-surface px-md lg:px-lg">
+        <header className="sticky top-0 z-10 flex h-14 shrink-0 items-center justify-between gap-md border-b border-border bg-surface px-md lg:px-lg print:hidden">
           <div className="flex items-center gap-sm lg:hidden">
             <LeoMark />
             <span className="truncate text-title-md">{tenant.name}</span>
           </div>
-          {can(session, "customers.view") ? (
-            // Quick search opens the customer list filtered by name, code, GSTIN or city.
-            <form action="/customers" method="get" role="search" className="hidden lg:flex">
-              <label className="flex w-96 items-center gap-sm rounded-md border border-border bg-canvas px-sm py-xs focus-within:border-kesarix-orange">
-                <Icon name="search" className="text-[18px] text-text-muted" />
-                <span className="sr-only">{t("topbar.searchPlaceholder")}</span>
-                <input
-                  type="search"
-                  name="q"
-                  maxLength={60}
-                  placeholder={t("topbar.searchPlaceholder")}
-                  className="flex-1 border-0 bg-transparent p-0 text-body-sm outline-none placeholder:text-text-muted"
-                />
-              </label>
-            </form>
-          ) : (
-            <span className="hidden lg:block" />
-          )}
+          {/* Quick search across customers, invoices, orders, suppliers and items (DATA-05). */}
+          <form action="/search" method="get" role="search" className="hidden lg:flex">
+            <label className="flex w-96 items-center gap-sm rounded-md border border-border bg-canvas px-sm py-xs focus-within:border-kesarix-orange">
+              <Icon name="search" className="text-[18px] text-text-muted" />
+              <span className="sr-only">{t("topbar.searchPlaceholder")}</span>
+              <input
+                type="search"
+                name="q"
+                maxLength={80}
+                placeholder={t("topbar.searchPlaceholder")}
+                className="flex-1 border-0 bg-transparent p-0 text-body-sm outline-none placeholder:text-text-muted"
+              />
+            </label>
+          </form>
           <div className="flex items-center gap-sm lg:gap-md">
             {syncLabel && (
               <span className="hidden sm:inline-flex">

@@ -1,5 +1,13 @@
 import { callConnector, json, readRequest, UUID } from "../../../shared";
 
+const WATERMARKS = [
+  "ledgers_alter_id",
+  "vouchers_alter_id",
+  "suppliers_alter_id",
+  "credit_notes_alter_id",
+  "stock_items_alter_id",
+] as const;
+
 /** Finish a run: staged for preview before the first approval, applied afterwards. */
 export async function POST(request: Request, { params }: RouteContext<"/api/connector/v1/runs/[id]/finish">) {
   const req = await readRequest(request);
@@ -12,9 +20,7 @@ export async function POST(request: Request, { params }: RouteContext<"/api/conn
     p_run: id,
     p_ok: req.body.ok === true,
     p_error: req.body.error ? String(req.body.error).slice(0, 1000) : null,
-    p_watermarks: {
-      ledgers_alter_id: Number(watermarks.ledgers_alter_id) || 0,
-      vouchers_alter_id: Number(watermarks.vouchers_alter_id) || 0,
-    },
+    // Every watermark the connector reports; a missing one is 0, which never moves a watermark back.
+    p_watermarks: Object.fromEntries(WATERMARKS.map((k) => [k, Math.max(0, Math.floor(Number(watermarks[k]) || 0))])),
   });
 }

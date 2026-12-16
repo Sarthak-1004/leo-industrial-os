@@ -1,5 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { aiLog, type CaptureContext, planCapture } from "@/lib/ai/capture";
+import type { EmailProvider } from "@/lib/email/provider";
+import { renderEmail } from "@/lib/email/templates";
 import type { Extractor } from "@/lib/ai/types";
 import { captureSummary, captureText, consentReply, handleBotMessage, parseCommand, type Rpc } from "@/lib/whatsapp/bot";
 import { ProviderError, type WhatsAppProvider } from "@/lib/whatsapp/provider";
@@ -21,10 +23,16 @@ export type WorkerDeps = {
   /** AI capture (WA-03): extraction and optional speech-to-text. */
   extractor?: Extractor;
   transcribe?: (audio: Blob) => Promise<string>;
+  /** NOT-03: invitations and statements by email. Null/absent = email not set up. */
+  email?: EmailProvider | null;
 };
 
 type Claimed = {
   id: string;
+  /** Absent on rows claimed before Phase 9's migration: WhatsApp. */
+  channel?: "whatsapp" | "email";
+  to_email?: string | null;
+  company?: string;
   sender: "tenant" | "bot";
   kind: string;
   template: string | null;
@@ -37,8 +45,48 @@ type Claimed = {
 
 const STATEMENT_DAYS = 30;
 
+/** Where each digest's "Open Leo" link lands. */
+const DIGEST_PATHS: Record<string, string> = {
+  accounts_digest: "/collections",
+  sales_digest: "/sales",
+  store_digest: "/inventory",
+  owner_weekly: "/reports",
+};
+
+const sha256 = (s: string) => createHash("sha256").update(s).digest("hex");
+
+/** Email: the link is made here, at send time, so the raw token exists only in the email. */
+async function sendEmail(deps: WorkerDeps, m: Claimed): Promise<string> {
+  if (!deps.email) throw new ProviderError("email is not configured (set RESEND_API_KEY and EMAIL_FROM)", true);
+  if (!m.to_email) throw new ProviderError("no recipient", true);
+  const token = randomBytes(32).toString("base64url");
+  let link: string;
+  if (m.kind === "invitation") {
+    await deps.rpc("worker_attach_invite_link", { p_message: m.id, p_token_hash: sha256(token) });
+    link = `${deps.appUrl}/invite/${token}`;
+  } else if (m.kind === "statement" && m.customer_id) {
+    await deps.rpc("worker_attach_link", { p_message: m.id, p_token_hash: sha256(token), p_days: STATEMENT_DAYS });
+    link = `${deps.appUrl}/s/${token}`;
+  } else {
+    throw new ProviderError(`no email template for ${m.kind}`, true);
+  }
+  const rendered = renderEmail(m.kind, m.language, { company: m.company, ...m.params }, { link });
+  const company = String(m.params.company ?? m.company ?? "");
+  const result = await deps.email.send({
+    to: m.to_email,
+    ...rendered,
+    fromName: m.sender === "tenant" && company ? `${company} via Leo` : "Leo Industrial OS",
+  });
+  return result.providerMessageId;
+}
+
 export async function sendClaimed(deps: WorkerDeps, m: Claimed): Promise<"sent" | "failed"> {
   try {
+    if (m.channel === "email") {
+      const providerId = await sendEmail(deps, m);
+      await deps.rpc("worker_report", { p_message: m.id, p_ok: true, p_provider_id: providerId, p_error: null, p_permanent: false, p_cost_paise: null });
+      return "sent";
+    }
     if (!m.to) throw new ProviderError("no recipient", true);
     if (!m.template || !isTemplateKey(m.template)) throw new ProviderError(`unknown template ${m.template}`, true);
     const from = m.sender === "bot" ? deps.botNumberId : m.phone_number_id;
@@ -55,7 +103,7 @@ export async function sendClaimed(deps: WorkerDeps, m: Claimed): Promise<"sent" 
       await deps.rpc("worker_attach_link", { p_message: m.id, p_token_hash: createHash("sha256").update(token).digest("hex"), p_days: STATEMENT_DAYS });
       link = `${deps.appUrl}/s/${token}`;
     }
-    const appUrl = m.template === "accounts_digest" ? `${deps.appUrl}/collections` : m.template.startsWith("report_") ? `${deps.appUrl}/reports` : deps.appUrl;
+    const appUrl = `${deps.appUrl}${DIGEST_PATHS[m.template] ?? (m.template.startsWith("report_") ? "/reports" : "")}`;
     const rendered = renderTemplate(m.template, m.language, m.params, { link, appUrl });
     const result = await deps.provider.sendTemplate({ from, to: m.to, template: rendered.name, language: m.language, params: rendered.params, text: rendered.text });
     await deps.rpc("worker_report", { p_message: m.id, p_ok: true, p_provider_id: result.providerMessageId, p_error: null, p_permanent: false, p_cost_paise: deps.costPaise });

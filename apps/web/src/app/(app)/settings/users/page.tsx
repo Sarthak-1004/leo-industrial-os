@@ -6,7 +6,8 @@ import { can, getSession, type Session } from "@/lib/auth/session";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { formatIndianMobile } from "@/lib/validation";
 import { NoAccess } from "@/components/ui/no-access";
-import { InviteForm, MemberControls, RevokeInviteButton } from "./user-controls";
+import { EmailInviteButton, InviteForm, MemberControls, RevokeInviteButton } from "./user-controls";
+import { emailConfigured } from "@/lib/email/provider";
 
 export const metadata = { title: "Users & roles" };
 
@@ -94,6 +95,7 @@ export default async function UsersPage() {
   if (!can(session, "users.view")) return <NoAccess message={t("common.noAccess")} />;
 
   const { members, invites } = await loadUsers(session);
+  const canEmail = !session.demo && emailConfigured();
   const manage = can(session, "users.manage");
   const isOwner = session.role === "owner";
   // Owners can grant any role; admins cannot create or change owners and admins.
@@ -123,6 +125,8 @@ export default async function UsersPage() {
             copy: t("settings.copyLink"),
             copied: t("settings.copied"),
             share: t("settings.shareWhatsApp"),
+            emailed: t("emailing.inviteEmailedTo"),
+            emailUnavailable: t("emailing.notConfigured"),
           }}
         />
       )}
@@ -195,7 +199,10 @@ export default async function UsersPage() {
                       {t(`roles.${i.role}`)} · {t("settings.expires", { date: formatDate(new Date(i.expiresAt), session.tenant.timezone) })}
                     </span>
                   </span>
-                  <RevokeInviteButton id={i.id} label={t("settings.revoke")} />
+                  <span className="flex flex-wrap items-center gap-sm">
+                    {i.email && canEmail && <EmailInviteButton id={i.id} label={t("emailing.emailAgain")} />}
+                    <RevokeInviteButton id={i.id} label={t("settings.revoke")} />
+                  </span>
                 </li>
               ))}
             </ul>

@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { derivedPassword } from "@/lib/auth/email-login";
+import { recordSignIn, recordSignInFailure } from "@/lib/auth/security-events";
 import { appOrigin } from "@/lib/origin";
 import { isDemoMode } from "@/lib/supabase/env";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -77,6 +78,7 @@ export async function signInWithEmail(_prev: LoginState, formData: FormData): Pr
       return { step: "request", method: "email", error: exists ? "existingAccount" : "sendFailed" };
     }
   }
+  await recordSignIn(supabase, "password");
   redirect(safeNext(formData.get("next")));
 }
 
@@ -92,9 +94,11 @@ export async function verifyOtp(prev: LoginState, formData: FormData): Promise<L
       : await supabase.auth.verifyOtp({ email: prev.target, token: code.data, type: "email" });
   if (error) {
     logAuthError("verify", prev.method ?? "email", error);
+    await recordSignInFailure(supabase, prev.target, prev.method === "phone" ? "phone" : "email");
     return { ...prev, error: "verifyFailed" };
   }
 
+  await recordSignIn(supabase, prev.method === "phone" ? "phone" : "email");
   redirect(safeNext(formData.get("next")));
 }
 

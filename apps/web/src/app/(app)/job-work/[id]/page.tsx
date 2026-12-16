@@ -12,6 +12,7 @@ import { can, getSession } from "@/lib/auth/session";
 import { getChallan, listItemOptions, listLocations } from "@/lib/data/operate";
 import { addDaysIso, formatDay, formatNumber, todayIso } from "@/lib/format";
 import { ReturnForm } from "./return-form";
+import { AttachmentsCard } from "@/components/attachments/attachments-card";
 
 export const metadata = { title: "Job-work challan" };
 
@@ -123,6 +124,7 @@ async function Content({ params }: PageProps<"/job-work/[id]">) {
           <p className="text-label-md text-text-muted">{t("jobWork.deadlineNote", { days: c.returnDays })}</p>
         </div>
       </div>
+      <AttachmentsCard session={session} type="job_work_challan" entityId={id} t={t} labels={m.attachments} />
     </>
   );
 }

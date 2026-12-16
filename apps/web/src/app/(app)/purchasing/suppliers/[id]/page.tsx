@@ -12,6 +12,7 @@ import { can, getSession } from "@/lib/auth/session";
 import { getSupplier, listPurchaseOrders } from "@/lib/data/operate";
 import { formatDay, formatINR } from "@/lib/format";
 import { SupplierForm } from "../supplier-form";
+import { AttachmentsCard } from "@/components/attachments/attachments-card";
 
 export const metadata = { title: "Supplier" };
 
@@ -59,6 +60,7 @@ async function Content({ params }: PageProps<"/purchasing/suppliers/[id]">) {
           </ul>
         </Card>
       )}
+      <AttachmentsCard session={session} type="supplier" entityId={id} t={t} labels={m.attachments} />
     </>
   );
 }

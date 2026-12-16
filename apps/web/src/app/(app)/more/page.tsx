@@ -30,6 +30,13 @@ async function MoreContent() {
   return (
     <>
       <h1 className="text-headline-lg">{t("nav.more")}</h1>
+      <Link
+        href="/search"
+        className="flex min-h-12 items-center gap-md rounded-card border border-border bg-surface px-md py-sm text-text-muted"
+      >
+        <Icon name="search" className="text-[22px]" />
+        <span className="flex-1 text-body-md">{t("search.placeholder")}</span>
+      </Link>
       <Card className="p-0">
         <ul className="divide-y divide-border">
           {items.map((item) => (

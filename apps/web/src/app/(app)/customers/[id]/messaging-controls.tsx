@@ -4,7 +4,7 @@ import { useActionState, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { FormError } from "@/components/ui/field";
 import type { FormState } from "@/lib/auth/actions";
-import { cancelMessage, createStatementLink, setRemindersPaused, type ShareState } from "@/lib/messaging/actions";
+import { cancelMessage, createStatementLink, emailStatement, setRemindersPaused, type ShareState } from "@/lib/messaging/actions";
 
 /** Creates a statement link (COL-08) and offers copy / WhatsApp share. */
 export function ShareStatement({ customerId, phone, labels }: {
@@ -66,6 +66,19 @@ export function CancelMessageButton({ customerId, messageId, label }: { customer
       <input type="hidden" name="customerId" value={customerId} />
       <input type="hidden" name="messageId" value={messageId} />
       <button type="submit" disabled={pending} className="text-label-md text-text-muted hover:text-danger-text hover:underline">{label}</button>
+    </form>
+  );
+}
+
+/** NOT-03: email the statement (with a fresh view-and-pay link) to the customer's email contact. */
+export function EmailStatement({ customerId, label }: { customerId: string; label: string }) {
+  const [state, action, pending] = useActionState(emailStatement, {} as FormState);
+  return (
+    <form action={action} className="flex flex-col gap-xs">
+      <input type="hidden" name="customerId" value={customerId} />
+      <Button type="submit" icon="mail" disabled={pending || state.ok}>{label}</Button>
+      {state.ok && state.message && <p role="status" className="max-w-xs text-label-md text-success-text">{state.message}</p>}
+      <FormError message={state.error} />
     </form>
   );
 }

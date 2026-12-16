@@ -13,6 +13,8 @@ export type Ledger = {
   contact_person: string;
   alter_id: number;
 };
+/** A Tally stock item (TALLY-05). The unit is Tally's; Leo maps it to the company's units. */
+export type StockItem = { guid: string; name: string; unit: string; closing_qty: string; hsn: string; alter_id: number };
 export type Bill = { party: string; name: string; date: string; due_date: string | null; amount: string; pending: string };
 export type Receipt = {
   guid: string;
@@ -68,8 +70,18 @@ export async function fetchCompanies(tally: TallyClient): Promise<{ name: string
   return [...new Set(names)].map((name) => ({ name }));
 }
 
-export async function fetchLedgers(tally: TallyClient, company: string, sinceAlterId: number): Promise<Ledger[]> {
-  const doc = await tally.export(requests.ledgers(company, sinceAlterId));
+/** Debtor ledgers: customers (TALLY-02). */
+export function fetchLedgers(tally: TallyClient, company: string, sinceAlterId: number): Promise<Ledger[]> {
+  return readLedgers(tally, requests.ledgers(company, sinceAlterId));
+}
+
+/** Creditor ledgers: suppliers (TALLY-02). Same fields as debtors. */
+export function fetchSuppliers(tally: TallyClient, company: string, sinceAlterId: number): Promise<Ledger[]> {
+  return readLedgers(tally, requests.suppliers(company, sinceAlterId));
+}
+
+async function readLedgers(tally: TallyClient, request: string): Promise<Ledger[]> {
+  const doc = await tally.export(request);
   return findAll(doc, "LEDGER")
     .map((l) => {
       const gstDetails = (l["LEDGSTREGDETAILS.LIST"] as XmlNode[] | undefined) ?? [];
@@ -88,6 +100,26 @@ export async function fetchLedgers(tally: TallyClient, company: string, sinceAlt
       };
     })
     .filter((l) => l.guid && l.name);
+}
+
+/** Stock items with their base unit and closing quantity ("1,250.500 kg" → "1250.500"). */
+export async function fetchStockItems(tally: TallyClient, company: string, sinceAlterId: number): Promise<StockItem[]> {
+  const doc = await tally.export(requests.stockItems(company, sinceAlterId));
+  return findAll(doc, "STOCKITEM")
+    .map((s) => {
+      const gst = (s["GSTDETAILS.LIST"] as XmlNode[] | XmlNode | undefined) ?? [];
+      const details = Array.isArray(gst) ? gst : [gst];
+      const closing = field(s, "CLOSINGBALANCE").replace(/,/g, "").match(/-?\d+(\.\d+)?/);
+      return {
+        guid: field(s, "GUID"),
+        name: field(s, "NAME"),
+        unit: field(s, "BASEUNITS"),
+        closing_qty: closing ? closing[0] : "",
+        hsn: text(details.at(-1)?.HSNCODE).replace(/\s/g, ""),
+        alter_id: Number(field(s, "ALTERID")) || 0,
+      };
+    })
+    .filter((s) => s.guid && s.name);
 }
 
 /**
@@ -113,14 +145,23 @@ export async function fetchBills(tally: TallyClient, company: string): Promise<B
   return bills.filter((b) => b.party && b.name);
 }
 
-export async function fetchReceipts(tally: TallyClient, company: string, sinceAlterId: number): Promise<Receipt[]> {
-  const doc = await tally.export(requests.receipts(company, sinceAlterId));
+export function fetchReceipts(tally: TallyClient, company: string, sinceAlterId: number): Promise<Receipt[]> {
+  return readPartyVouchers(tally, requests.receipts(company, sinceAlterId));
+}
+
+/** Credit notes against parties (TALLY-04). Same shape as receipts: the party's amount, signed away. */
+export function fetchCreditNotes(tally: TallyClient, company: string, sinceAlterId: number): Promise<Receipt[]> {
+  return readPartyVouchers(tally, requests.creditNotes(company, sinceAlterId));
+}
+
+async function readPartyVouchers(tally: TallyClient, request: string): Promise<Receipt[]> {
+  const doc = await tally.export(request);
   return findAll(doc, "VOUCHER")
     .filter((v) => field(v, "ISOPTIONAL").toLowerCase() !== "yes")
     .map((v) => {
       const party = field(v, "PARTYLEDGERNAME");
       const entries = (v["ALLLEDGERENTRIES.LIST"] as XmlNode[] | undefined) ?? [];
-      // The amount credited to the party ledger is what the customer paid.
+      // The amount credited to the party ledger is what the customer paid (or was credited).
       const partyAmount = entries
         .filter((e) => text(e.LEDGERNAME) === party)
         .reduce((sum, e) => sum + Math.abs(toNumber(text(e.AMOUNT))), 0);

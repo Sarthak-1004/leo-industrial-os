@@ -19,7 +19,11 @@ import { formatDate, formatDay, formatINR, formatINRCompact, todayIso } from "@/
 import { formatIndianMobile } from "@/lib/validation";
 import { cancelInvoice, cancelReceipt } from "../actions";
 import { CancelPromiseButton, CancelWithReason, ContactEditor, FollowUpPanel, RemoveContactButton } from "./customer-controls";
-import { CancelMessageButton, PauseReminders, ShareStatement } from "./messaging-controls";
+import { CancelMessageButton, EmailStatement, PauseReminders, ShareStatement } from "./messaging-controls";
+import { AttachmentsCard } from "@/components/attachments/attachments-card";
+import { DraftComposer } from "@/components/ai/draft-composer";
+import { listCreditNotes } from "@/lib/data/credit-notes";
+import { emailConfigured } from "@/lib/email/provider";
 import { SharePortalLink } from "@/components/intel/share-portal-link";
 import { getWritebackStatuses, type WritebackStatus } from "@/lib/data/intelligence";
 import { getTallyStatus } from "@/lib/data/tally";
@@ -35,7 +39,7 @@ export default function CustomerPage(props: PageProps<"/customers/[id]">) {
   );
 }
 
-const TABS = ["invoices", "timeline", "receipts", "contacts", "details"] as const;
+const TABS = ["invoices", "timeline", "receipts", "contacts", "details", "files"] as const;
 type Tab = (typeof TABS)[number];
 
 const displayPhone = (phone: string) => (phone.length === 12 && phone.startsWith("91") ? formatIndianMobile(phone) : phone);
@@ -43,10 +47,11 @@ const displayPhone = (phone: string) => (phone.length === 12 && phone.startsWith
 async function CustomerPageContent({ params, searchParams }: PageProps<"/customers/[id]">) {
   const [{ t, m }, session, { id }, query] = await Promise.all([getTranslator(), getSession(), params, searchParams]);
   if (!can(session, "customers.view")) return <NoAccess message={t("common.noAccess")} />;
-  const [data, members, messages] = await Promise.all([
+  const [data, members, messages, creditNotes] = await Promise.all([
     getCustomer360(session, id),
     listMembers(session),
     can(session, "receivables.view") ? getCustomerMessages(session, id) : Promise.resolve([]),
+    listCreditNotes(session, id),
   ]);
   if (!data) notFound();
 
@@ -61,6 +66,9 @@ async function CustomerPageContent({ params, searchParams }: PageProps<"/custome
   const memberName = new Map(members.map((mb) => [mb.userId, mb.name]));
   const primary = contacts.find((c) => c.isPrimary) ?? contacts[0];
   const openInvoices = invoices.filter((i) => i.status === "open" || i.status === "part_paid");
+  // NOT-03 / WA-09: a statement can go by email when a contact has an address and email is set up.
+  const canEmailStatement = can(session, "reminders.send") && openInvoices.length > 0 && contacts.some((c) => c.email)
+    && (session.demo || emailConfigured());
   const tab: Tab = TABS.includes(query.tab as Tab) ? (query.tab as Tab) : money ? "invoices" : "contacts";
   const visibleTabs = TABS.filter((k) => money || (k !== "invoices" && k !== "receipts" && k !== "timeline"));
   const creditPercent = customer.creditLimit ? Math.round((balance.outstanding / customer.creditLimit) * 100) : null;
@@ -69,6 +77,7 @@ async function CustomerPageContent({ params, searchParams }: PageProps<"/custome
     k === "invoices" ? t("customer360.tabs.invoices", { count: openInvoices.length })
     : k === "receipts" ? t("customer360.tabs.receipts", { count: receipts.length })
     : k === "contacts" ? t("customer360.tabs.contacts", { count: contacts.length })
+    : k === "files" ? t("attachments.tab")
     : t(`customer360.tabs.${k}`);
 
   return (
@@ -119,6 +128,12 @@ async function CustomerPageContent({ params, searchParams }: PageProps<"/custome
               phone={primary?.phone ?? null}
               labels={{ share: t("reminders.shareStatement"), info: t("reminders.statementLink"), copy: t("reminders.copyLink"), copied: t("reminders.copied"), whatsapp: t("customer360.whatsapp") }}
             />
+          )}
+          {canEmailStatement && (
+            <EmailStatement customerId={customer.id} label={t("emailing.emailStatement")} />
+          )}
+          {money && balance.outstanding > 0 && (
+            <DraftComposer kind="payment_reminder" id={customer.id} label={t("drafts.titlePayment")} labels={m.drafts} />
           )}
           {money && (
             <SharePortalLink
@@ -280,11 +295,14 @@ async function CustomerPageContent({ params, searchParams }: PageProps<"/custome
               ...messages.map((msg) => ({
                 at: msg.createdAt,
                 icon: msg.direction === "in" ? "mark_chat_read" : "chat",
-                title: t(`messages.kinds.${msg.kind as "reminder"}`),
+                title: msg.channel === "email"
+                  ? t("emailing.viaEmail", { kind: t(`messages.kinds.${msg.kind as "reminder"}`) })
+                  : t(`messages.kinds.${msg.kind as "reminder"}`),
                 body: msg.direction === "in" ? msg.text : msg.status === "blocked" && msg.blockReason
                   ? `${t("reminders.blockedTitle")}: ${t(`reminders.blocked.${msg.blockReason as "no_consent"}`)}`
                   : msg.error,
-                meta: [msg.toPhone && msg.direction === "out" ? t("messages.to", { phone: displayPhone(msg.toPhone) }) : null,
+                meta: [msg.toEmail ? t("emailing.to", { email: msg.toEmail }) : null,
+                       msg.toPhone && msg.direction === "out" ? t("messages.to", { phone: displayPhone(msg.toPhone) }) : null,
                        msg.createdBy && memberName.get(msg.createdBy) ? t("customer360.timeline.by", { name: memberName.get(msg.createdBy)! }) : null].filter(Boolean).join(" · "),
                 badge: (
                   <Badge tone={msg.status === "read" || msg.status === "delivered" ? "success" : msg.status === "failed" || msg.status === "blocked" ? "danger" : msg.status === "received" ? "info" : "neutral"}>
@@ -293,7 +311,19 @@ async function CustomerPageContent({ params, searchParams }: PageProps<"/custome
                 ),
                 action: msg.status === "queued" && can(session, "reminders.send") ? (
                   <CancelMessageButton customerId={customer.id} messageId={msg.id} label={t("messages.cancel")} />
+                ) : (msg.status === "failed" || msg.status === "blocked") && msg.channel !== "email" && msg.direction === "out"
+                    && (msg.kind === "reminder" || msg.kind === "statement") && canEmailStatement ? (
+                  // WA-09: WhatsApp did not get through; the same statement can go by email instead.
+                  <EmailStatement customerId={customer.id} label={t("emailing.sendInstead")} />
                 ) : null,
+              })),
+              ...creditNotes.map((n) => ({
+                at: `${n.noteDate}T00:00:00.000Z`,
+                icon: "request_page",
+                title: t("creditNotes.title", { number: n.number ?? "", amount: formatINR(n.amount) }),
+                body: n.narration,
+                meta: t("creditNotes.fromTally"),
+                badge: n.cancelled ? <Badge tone="neutral">{t("creditNotes.cancelled")}</Badge> : null,
               })),
               ...invoices.map((i) => ({
                 at: `${i.invoiceDate}T00:00:00.000Z`,
@@ -419,6 +449,10 @@ async function CustomerPageContent({ params, searchParams }: PageProps<"/custome
             </div>
           )}
         </section>
+      )}
+
+      {tab === "files" && (
+        <AttachmentsCard session={session} type="customer" entityId={customer.id} t={t} labels={m.attachments} />
       )}
 
       {tab === "details" && (

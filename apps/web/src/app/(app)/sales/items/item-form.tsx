@@ -9,15 +9,15 @@ import type { Item } from "@/lib/data/sales";
 import { saveItem } from "@/lib/sales/actions";
 import { GST_RATES } from "@/lib/sales/pricing";
 
-export function ItemForm({ item, labels, cancel, editLabel }: { item?: Item; labels: Messages["sales"]["items"] & { category?: string; minStock?: string }; cancel: string; editLabel?: string }) {
+export function ItemForm({ item, labels, cancel, editLabel, units = [] }: { item?: Item; labels: Messages["sales"]["items"] & { category?: string; minStock?: string }; cancel: string; editLabel?: string; units?: string[] }) {
   const [open, setOpen] = useState(false);
   if (!open) {
     return <Button icon={item ? "edit" : "add"} variant={item ? "ghost" : "primary"} onClick={() => setOpen(true)}>{item ? (editLabel ?? "") : labels.new}</Button>;
   }
-  return <Form item={item} labels={labels} cancel={cancel} onDone={() => setOpen(false)} />;
+  return <Form item={item} labels={labels} cancel={cancel} units={units} onDone={() => setOpen(false)} />;
 }
 
-function Form({ item, labels, cancel, onDone }: { item?: Item; labels: Messages["sales"]["items"] & { category?: string; minStock?: string }; cancel: string; onDone: () => void }) {
+function Form({ item, labels, cancel, units, onDone }: { item?: Item; labels: Messages["sales"]["items"] & { category?: string; minStock?: string }; cancel: string; units: string[]; onDone: () => void }) {
   const [state, action, pending] = useActionState(async (prev: FormState, f: FormData) => {
     const r = await saveItem(prev, f);
     if (r.ok) onDone();
@@ -29,7 +29,9 @@ function Form({ item, labels, cancel, onDone }: { item?: Item; labels: Messages[
       {item && <input type="hidden" name="itemId" value={item.id} />}
       <Field label={labels.name} name="name" required defaultValue={v("name", item?.name ?? "")} className="md:col-span-2" />
       <Field label={labels.sku} name="sku" defaultValue={v("sku", item?.sku ?? "")} maxLength={40} />
-      <Field label={labels.unit} name="unit" defaultValue={v("unit", item?.unit ?? "kg")} maxLength={12} />
+      {/* PLAT-05: the company's units are suggested; any other unit can still be typed. */}
+      <Field label={labels.unit} name="unit" defaultValue={v("unit", item?.unit ?? units[0] ?? "kg")} maxLength={12} list={`units-${item?.id ?? "new"}`} />
+      <datalist id={`units-${item?.id ?? "new"}`}>{units.map((u) => <option key={u} value={u} />)}</datalist>
       <Field label={labels.hsn} name="hsn" inputMode="numeric" defaultValue={v("hsn", item?.hsn ?? "")} error={state.fieldErrors?.hsn} />
       <Field label={labels.gst} name="gst">
         <select name="gst" defaultValue={v("gst", String(item?.gstRate ?? 18))} className={inputClass}>

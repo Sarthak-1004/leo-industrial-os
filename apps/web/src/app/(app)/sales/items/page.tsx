@@ -5,6 +5,7 @@ import { PageSkeleton } from "@/components/ui/page-skeleton";
 import { getTranslator } from "@/i18n/server";
 import { can, getSession } from "@/lib/auth/session";
 import { listItems } from "@/lib/data/sales";
+import { getDocumentSettings } from "@/lib/data/settings";
 import { formatINR } from "@/lib/format";
 import { ItemForm } from "./item-form";
 
@@ -22,13 +23,13 @@ async function Content() {
   const [{ t, m }, session] = await Promise.all([getTranslator(), getSession()]);
   // Sales staff and store staff both maintain the item master (save_item allows either).
   if (!can(session, "quotations.create") && !can(session, "inventory.move")) return <NoAccess message={t("common.noAccess")} />;
-  const items = await listItems(session);
+  const [items, { units }] = await Promise.all([listItems(session), getDocumentSettings(session)]);
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-md">
         <h1 className="text-headline-lg">{t("sales.tabs.items")}</h1>
       </div>
-      <ItemForm labels={{ ...m.sales.items, category: t("inventory.category"), minStock: t("inventory.minStock", { unit: "" }).replace(" ()", "") }} cancel={t("common.cancel")} />
+      <ItemForm labels={{ ...m.sales.items, category: t("inventory.category"), minStock: t("inventory.minStock", { unit: "" }).replace(" ()", "") }} cancel={t("common.cancel")} units={units} />
       {items.length === 0 ? (
         <Card className="py-xl text-center text-body-sm text-text-muted">{t("sales.items.empty")}</Card>
       ) : (
@@ -41,7 +42,7 @@ async function Content() {
               </span>
               <span className="text-body-sm text-text-muted">{i.unit} · {i.gstRate}%</span>
               <span className="w-28 text-right text-body-sm tabular-nums">{i.defaultRate !== null ? formatINR(i.defaultRate) : "—"}</span>
-              <ItemForm item={i} labels={{ ...m.sales.items, category: t("inventory.category"), minStock: t("inventory.minStock", { unit: i.unit }) }} cancel={t("common.cancel")} editLabel={t("customer360.edit")} />
+              <ItemForm item={i} labels={{ ...m.sales.items, category: t("inventory.category"), minStock: t("inventory.minStock", { unit: i.unit }) }} cancel={t("common.cancel")} editLabel={t("customer360.edit")} units={units} />
             </li>
           ))}
         </ul>

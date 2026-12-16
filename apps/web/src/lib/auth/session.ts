@@ -20,6 +20,10 @@ export type Tenant = {
   msme_category: string | null;
   timezone: string;
   default_locale: string;
+  /** PLAT-05: CGST/SGST/IGST lines, or one GST line, on documents. */
+  tax_display: "detailed" | "summary";
+  /** PLAT-06: owners and admins must pass an authenticator-app check. */
+  mfa_required: boolean;
 };
 
 export type Session = {
@@ -28,6 +32,8 @@ export type Session = {
   tenant: Tenant;
   role: Role;
   memberships: { tenantId: string; tenantName: string; role: Role }[];
+  /** "aal2" once the user has passed MFA in this session. */
+  aal: string | null;
 };
 
 function initialsOf(name: string): string {
@@ -46,6 +52,8 @@ const DEMO_TENANT: Tenant = {
   msme_category: "micro",
   timezone: "Asia/Kolkata",
   default_locale: "en",
+  tax_display: "detailed",
+  mfa_required: false,
 };
 
 const demoSession: Session = {
@@ -54,6 +62,7 @@ const demoSession: Session = {
   tenant: DEMO_TENANT,
   role: "owner",
   memberships: [{ tenantId: DEMO_TENANT.id, tenantName: DEMO_TENANT.name, role: "owner" }],
+  aal: null,
 };
 
 type MembershipRow = { role: string; tenant: Tenant | null };
@@ -78,7 +87,7 @@ export const getSession = cache(async (): Promise<Session> => {
     supabase
       .from("memberships")
       .select(
-        "role, tenant:tenants(id, name, legal_name, gstin, state_code, address, udyam_number, msme_category, timezone, default_locale)",
+        "role, tenant:tenants(id, name, legal_name, gstin, state_code, address, udyam_number, msme_category, timezone, default_locale, tax_display, mfa_required)",
       )
       .eq("user_id", userId)
       .eq("status", "active")
@@ -95,6 +104,10 @@ export const getSession = cache(async (): Promise<Session> => {
   const preferred = (await cookies()).get(TENANT_COOKIE)?.value;
   const active = memberships.find((m) => m.tenant.id === preferred) ?? memberships[0];
 
+  // PLAT-06: a company that requires MFA gives an owner or admin nothing until they pass it.
+  const aal = typeof claimsData?.claims?.aal === "string" ? claimsData.claims.aal : null;
+  if (active.tenant.mfa_required && mfaApplies(active.role) && aal !== "aal2") redirect("/mfa");
+
   const phone = profile?.phone ?? null;
   const name = profile?.display_name || (phone ? `+${phone}` : profile?.email) || "User";
 
@@ -104,8 +117,14 @@ export const getSession = cache(async (): Promise<Session> => {
     tenant: active.tenant,
     role: active.role,
     memberships: memberships.map((m) => ({ tenantId: m.tenant.id, tenantName: m.tenant.name, role: m.role })),
+    aal,
   };
 });
+
+/** The roles a company's MFA requirement applies to. */
+export function mfaApplies(role: Role): boolean {
+  return role === "owner" || role === "admin";
+}
 
 export function can(session: Session, permission: Permission): boolean {
   return hasPermission(session.role, permission);

@@ -13,6 +13,8 @@ import { appOrigin } from "@/lib/origin";
 import { isDemoMode } from "@/lib/supabase/env";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { companySettingsSchema, emailSchema, mobileSchema } from "@/lib/validation";
+import { emailConfigured } from "@/lib/email/provider";
+import { sendQueuedSoon } from "@/lib/worker/send-soon";
 
 async function fail(key: MessageKey): Promise<FormState> {
   const { t } = await getTranslator();
@@ -64,7 +66,14 @@ export async function updateCompany(_prev: FormState, formData: FormData): Promi
   return { ok: true, message: t("common.saved") };
 }
 
-export type InviteState = FormState & { link?: string; shareText?: string };
+export type InviteState = FormState & {
+  link?: string;
+  shareText?: string;
+  /** NOT-03: the invitation was also emailed to this address (sent by the worker). */
+  emailedTo?: string;
+  /** Invited by email, but email is not set up: share the link instead. */
+  emailUnavailable?: boolean;
+};
 
 
 /** Create an invitation and return the one-time link. Only the token's hash is stored. */
@@ -85,7 +94,7 @@ export async function createInvite(_prev: InviteState, formData: FormData): Prom
 
   const { token, hash } = newInviteToken();
   const supabase = await createSupabaseServerClient();
-  const { error } = await supabase.rpc("create_invitation", {
+  const { data: invitationId, error } = await supabase.rpc("create_invitation", {
     p_tenant: session.tenant.id,
     p_phone: by === "phone" ? parsed.data : null,
     p_email: by === "email" ? parsed.data : null,
@@ -94,10 +103,25 @@ export async function createInvite(_prev: InviteState, formData: FormData): Prom
   });
   if (error) return fail(dbErrorKey(error.message));
 
+  // Invited by email: email it too. The email carries its own link (made at send time), so the link
+  // shown here stays valid as well. If queuing fails, the invitation and its link still stand.
+  let emailedTo: string | undefined;
+  let emailUnavailable = false;
+  if (by === "email") {
+    if (emailConfigured()) {
+      const queued = await supabase.rpc("queue_invite_email", { p_invitation: invitationId as string });
+      if (queued.error) console.error(`invitation email not queued: ${queued.error.message}`.slice(0, 300));
+      else {
+        emailedTo = parsed.data;
+        sendQueuedSoon();
+      }
+    } else emailUnavailable = true;
+  }
+
   revalidatePath("/settings/users");
   const link = `${await appOrigin()}/invite/${token}`;
   const { t } = await getTranslator();
-  return { ok: true, link, shareText: t("settings.inviteMessage", { company: session.tenant.name, link }) };
+  return { ok: true, link, shareText: t("settings.inviteMessage", { company: session.tenant.name, link }), emailedTo, emailUnavailable };
 }
 
 async function memberChange(
@@ -132,4 +156,42 @@ export async function setMemberStatus(_prev: FormState, formData: FormData): Pro
   const status = String(formData.get("status") ?? "");
   if (!UUID.test(id) || (status !== "active" && status !== "disabled")) return fail("common.unexpectedError");
   return memberChange("set_member_status", { p_membership: id, p_status: status });
+}
+
+/** PLAT-05: GST display, units and default PO terms. The database checks settings.manage again. */
+export async function saveDocumentSettings(_prev: FormState, formData: FormData): Promise<FormState> {
+  if (isDemoMode()) return fail("common.demoBanner");
+  const session = await getSession();
+  if (!can(session, "settings.manage")) return fail("common.noAccess");
+  const units = [...new Set(String(formData.get("units") ?? "").split(",").map((u) => u.trim()).filter(Boolean))];
+  if (units.length < 1 || units.length > 30 || units.some((u) => u.length > 12)) {
+    const { t } = await getTranslator();
+    return keepSubmitted(formData, { fieldErrors: { units: t("documents.errors.invalidUnits") } });
+  }
+  const taxDisplay = formData.get("taxDisplay") === "summary" ? "summary" : "detailed";
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.rpc("update_document_settings", {
+    p_tenant: session.tenant.id,
+    p: { units, tax_display: taxDisplay, default_po_terms: String(formData.get("poTerms") ?? "").slice(0, 2000) },
+  });
+  if (error) {
+    if (error.message.includes("invalid units")) {
+      const { t } = await getTranslator();
+      return keepSubmitted(formData, { fieldErrors: { units: t("documents.errors.invalidUnits") } });
+    }
+    return keepSubmitted(formData, await fail(dbErrorKey(error.message)));
+  }
+  revalidatePath("/", "layout");
+  const { t } = await getTranslator();
+  return { ok: true, message: t("documents.saved") };
+}
+
+/** PLAT-07: hide or show the setup checklist on the Today screen. */
+export async function setSetupDismissed(formData: FormData): Promise<void> {
+  if (isDemoMode()) return;
+  const session = await getSession();
+  if (!can(session, "settings.manage")) return;
+  const supabase = await createSupabaseServerClient();
+  await supabase.rpc("set_onboarding_dismissed", { p_tenant: session.tenant.id, p_dismissed: formData.get("dismissed") === "true" });
+  revalidatePath("/");
 }

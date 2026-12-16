@@ -45,3 +45,19 @@ export function ButtonLink({
     </Link>
   );
 }
+
+/** A plain link styled as a button, for file downloads that must not go through client navigation. */
+export function ButtonAnchor({
+  variant = "secondary",
+  icon,
+  children,
+  className = "",
+  ...rest
+}: CommonProps & ComponentProps<"a">) {
+  return (
+    <a className={`${base} ${variants[variant]} ${className}`} {...rest}>
+      {icon && <Icon name={icon} className="text-[18px]" />}
+      {children}
+    </a>
+  );
+}

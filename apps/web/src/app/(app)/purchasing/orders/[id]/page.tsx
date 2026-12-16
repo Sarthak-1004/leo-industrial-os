@@ -19,6 +19,7 @@ import { totalsLabels } from "../../../sales/quotations/totals-labels";
 import { PoForm } from "../po-form";
 import { supplierOptions } from "../supplier-options";
 import { GrnForm, PoStatusControls, SharePoLink } from "./po-controls";
+import { AttachmentsCard } from "@/components/attachments/attachments-card";
 
 export const metadata = { title: "Purchase order" };
 
@@ -98,7 +99,7 @@ async function Content({ params }: PageProps<"/purchasing/orders/[id]">) {
                 </tbody>
               </table>
             </div>
-            <div className="ml-auto w-full max-w-sm"><TotalsBlock totals={po.totals} labels={totalsLabels(m)} /></div>
+            <div className="ml-auto w-full max-w-sm"><TotalsBlock totals={po.totals} labels={{ ...totalsLabels(m), gst: t("documents.gst") }} taxDisplay={session.tenant.tax_display} /></div>
           </Card>
           {(po.terms || po.notes) && (
             <Card className="grid gap-md text-body-sm sm:grid-cols-2">
@@ -165,6 +166,7 @@ async function Content({ params }: PageProps<"/purchasing/orders/[id]">) {
           )}
         </div>
       </div>
+      <AttachmentsCard session={session} type="purchase_order" entityId={id} t={t} labels={m.attachments} />
     </>
   );
 }

@@ -94,6 +94,42 @@ export async function createStatementLink(_prev: ShareState, formData: FormData)
   return { ok: true, url: `${await appOrigin()}/s/${token}` };
 }
 
+function emailErrorKey(message: string): MessageKey {
+  if (message.includes("no email address")) return "emailing.errors.noEmail";
+  if (message.includes("too many emails")) return "emailing.errors.tooMany";
+  return dbErrorKey(message);
+}
+
+/** NOT-03: email the customer their statement; the worker adds a fresh statement link and sends it. */
+export async function emailStatement(_prev: FormState, formData: FormData): Promise<FormState> {
+  const session = await guard("reminders.send");
+  if (failed(session)) return session;
+  const customerId = String(formData.get("customerId") ?? "");
+  if (!UUID.test(customerId)) return fail("common.unexpectedError");
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.rpc("queue_statement_email", { p_customer: customerId, p_contact: null });
+  if (error) return fail(emailErrorKey(error.message));
+  sendQueuedSoon();
+  revalidatePath(`/customers/${customerId}`);
+  const { t } = await getTranslator();
+  return { ok: true, message: t("emailing.statementQueued") };
+}
+
+/** NOT-03: email an invitation that was made for an email address (again, if asked). */
+export async function emailInvitation(_prev: FormState, formData: FormData): Promise<FormState> {
+  const session = await guard("users.manage");
+  if (failed(session)) return session;
+  const id = String(formData.get("invitationId") ?? "");
+  if (!UUID.test(id)) return fail("common.unexpectedError");
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.rpc("queue_invite_email", { p_invitation: id });
+  if (error) return fail(emailErrorKey(error.message));
+  sendQueuedSoon();
+  revalidatePath("/settings/users");
+  const { t } = await getTranslator();
+  return { ok: true, message: t("emailing.inviteQueued") };
+}
+
 export async function setRemindersPaused(_prev: FormState, formData: FormData): Promise<FormState> {
   const session = await guard("customers.edit");
   if (failed(session)) return session;

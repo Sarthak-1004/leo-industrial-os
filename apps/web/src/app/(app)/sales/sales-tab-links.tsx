@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 export function SalesTabLinks({ tabs, ariaLabel }: { tabs: { href: string; label: string }[]; ariaLabel: string }) {
   const pathname = usePathname();
   return (
-    <nav aria-label={ariaLabel} className="flex gap-lg overflow-x-auto border-b border-border">
+    <nav aria-label={ariaLabel} className="flex gap-lg overflow-x-auto border-b border-border print:hidden">
       {tabs.map((tab) => (
         <Link
           key={tab.href}

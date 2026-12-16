@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { DraftComposer } from "@/components/ai/draft-composer";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
@@ -13,6 +14,7 @@ import { getEnquiry } from "@/lib/data/sales";
 import { formatDate, formatDay, formatINR, todayIso } from "@/lib/format";
 import { formatIndianMobile } from "@/lib/validation";
 import { AssignOwner, ConvertProspect, EnquiryControls } from "./enquiry-controls";
+import { AttachmentsCard } from "@/components/attachments/attachments-card";
 
 export const metadata = { title: "Enquiry" };
 
@@ -72,6 +74,10 @@ async function Content({ params }: PageProps<"/sales/enquiries/[id]">) {
         )}
       </Card>
 
+      {canEdit && !["won", "lost"].includes(e.stage) && (
+        <DraftComposer kind="enquiry_follow_up" id={e.id} label={t("drafts.titleEnquiry")} labels={m.drafts} />
+      )}
+
       {canEdit && <EnquiryControls enquiryId={e.id} stage={e.stage} today={today} labels={m.sales.enquiries} stageLabels={m.sales.stages} />}
 
       {quotations.length > 0 && (
@@ -115,6 +121,7 @@ async function Content({ params }: PageProps<"/sales/enquiries/[id]">) {
           ))}
         </ol>
       </Card>
+      <AttachmentsCard session={session} type="enquiry" entityId={id} t={t} labels={m.attachments} />
     </>
   );
 }

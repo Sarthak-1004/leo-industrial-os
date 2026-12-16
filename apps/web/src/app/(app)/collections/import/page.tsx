@@ -24,7 +24,7 @@ async function ImportPageContent() {
         <h1 className="text-headline-lg">{t("importer.title")}</h1>
         <p className="max-w-3xl text-body-sm text-text-muted">{t("importer.subtitle")}</p>
       </div>
-      <Importer labels={m.importer} />
+      <Importer labels={m.importer} aiEnabled={!session.demo && (process.env.AI_PROVIDER ?? (process.env.ANTHROPIC_API_KEY ? "anthropic" : "basic")) === "anthropic"} />
     </>
   );
 }

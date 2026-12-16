@@ -3,6 +3,7 @@ import { formatDate } from "@/lib/format";
 import { can, getSession } from "@/lib/auth/session";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { NoAccess } from "@/components/ui/no-access";
+import { TabLinks } from "@/components/ui/tab-links";
 
 export const metadata = { title: "Audit log" };
 
@@ -38,20 +39,38 @@ function timeOf(iso: string, timeZone: string): string {
   return `${formatDate(d, timeZone)} ${time}`;
 }
 
-export default async function AuditPage() {
-  const [{ t }, session] = await Promise.all([getTranslator(), getSession()]);
+const SIGN_IN_METHODS = ["phone", "email", "link", "password", "other"] as const;
+type SignInMethod = (typeof SIGN_IN_METHODS)[number];
+
+/** Sign-ins, team and invitation changes, and exports: the access trail (AUD-03). */
+const SECURITY_FILTER = "entity_type.in.(session,memberships,invitations),action.eq.export";
+
+export default async function AuditPage({ searchParams }: { searchParams: Promise<{ view?: string }> }) {
+  const [{ t }, session, params] = await Promise.all([getTranslator(), getSession(), searchParams]);
   if (!can(session, "audit.view")) return <NoAccess message={t("common.noAccess")} />;
+  const view = params.view === "security" ? "security" : "all";
+
+  /** Readable event name for sign-ins; the raw entity.action for everything else. */
+  const eventOf = (r: AuditRow): { label: string; plain: boolean } => {
+    if (r.entity_type === "session" && (r.action === "sign_in" || r.action === "sign_in_failed")) {
+      const raw = String(r.after?.method ?? "other");
+      const known = (SIGN_IN_METHODS as readonly string[]).includes(raw) ? (raw as SignInMethod) : "other";
+      const label = t(r.action === "sign_in" ? "security.signIn" : "security.signInFailed");
+      return { label: `${label} · ${t(`security.methods.${known}`)}`, plain: true };
+    }
+    return { label: `${r.entity_type}.${r.action.toLowerCase()}`, plain: false };
+  };
 
   let rows: AuditRow[] = [];
   const names = new Map<string, string>();
   if (!session.demo) {
     const supabase = await createSupabaseServerClient();
-    const { data, error } = await supabase
+    let query = supabase
       .from("audit_events")
       .select("id, actor_id, channel, action, entity_type, before, after, occurred_at")
-      .eq("tenant_id", session.tenant.id)
-      .order("id", { ascending: false })
-      .limit(200);
+      .eq("tenant_id", session.tenant.id);
+    if (view === "security") query = query.or(SECURITY_FILTER);
+    const { data, error } = await query.order("id", { ascending: false }).limit(200);
     if (error) throw new Error(`Could not load audit log: ${error.message}`);
     rows = (data ?? []) as AuditRow[];
 
@@ -71,6 +90,14 @@ export default async function AuditPage() {
         <h1 className="text-headline-lg">{t("settings.tabs.audit")}</h1>
         <p className="text-body-sm text-text-muted">{t("settings.auditSubtitle")}</p>
       </header>
+      <TabLinks
+        ariaLabel={t("settings.tabs.audit")}
+        active={view}
+        tabs={[
+          { key: "all", label: t("security.filterAll"), href: "/settings/audit" },
+          { key: "security", label: t("security.filterSecurity"), href: "/settings/audit?view=security" },
+        ]}
+      />
       {rows.length === 0 ? (
         <p className="rounded-card border border-border bg-surface p-md text-body-sm text-text-muted">
           {t("settings.audit.empty")}
@@ -87,7 +114,9 @@ export default async function AuditPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
-              {rows.map((r) => (
+              {rows.map((r) => {
+                const event = eventOf(r);
+                return (
                 <tr key={r.id}>
                   <td className="whitespace-nowrap px-md py-sm font-mono text-mono-sm tabular-nums">
                     {timeOf(r.occurred_at, session.tenant.timezone)}
@@ -95,12 +124,15 @@ export default async function AuditPage() {
                   <td className="px-md py-sm text-body-sm">
                     {r.actor_id ? (names.get(r.actor_id) ?? r.actor_id.slice(0, 8)) : t("settings.audit.system")}
                   </td>
-                  <td className="px-md py-sm font-mono text-mono-sm">
-                    {r.entity_type}.{r.action.toLowerCase()}
+                  <td className={event.plain ? "px-md py-sm text-body-sm" : "px-md py-sm font-mono text-mono-sm"}>
+                    {event.label}
                   </td>
-                  <td className="px-md py-sm text-body-sm text-text-muted">{describeChange(r)}</td>
+                  <td className="px-md py-sm text-body-sm text-text-muted">
+                    {r.entity_type === "session" ? "" : describeChange(r)}
+                  </td>
                 </tr>
-              ))}
+                );
+              })}
             </tbody>
           </table>
         </div>

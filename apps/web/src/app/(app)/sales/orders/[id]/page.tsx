@@ -22,6 +22,7 @@ import { totalsLabels } from "../../quotations/totals-labels";
 import { OrderForm } from "../order-form";
 import { DispatchForm, ReverseDispatch, ShareOrderLink } from "./dispatch-controls";
 import { OrderControls } from "./order-controls";
+import { AttachmentsCard } from "@/components/attachments/attachments-card";
 
 export const metadata = { title: "Order" };
 const STEPS: OrderStatus[] = ["confirmed", "in_progress", "partially_dispatched", "dispatched", "completed"];
@@ -118,7 +119,7 @@ async function Content({ params }: PageProps<"/sales/orders/[id]">) {
                 </tbody>
               </table>
             </div>
-            <div className="ml-auto w-full max-w-sm"><TotalsBlock totals={o.totals} labels={totalsLabels(m)} /></div>
+            <div className="ml-auto w-full max-w-sm"><TotalsBlock totals={o.totals} labels={{ ...totalsLabels(m), gst: t("documents.gst") }} taxDisplay={session.tenant.tax_display} /></div>
           </Card>
           <Card className="grid gap-md text-body-sm sm:grid-cols-2">
             <div><p className="text-label-md text-text-muted">{t("sales.orders.orderDate")}</p><p>{formatDay(o.orderDate)}</p></div>
@@ -168,6 +169,20 @@ async function Content({ params }: PageProps<"/sales/orders/[id]">) {
                       {d.vehicleNo && <><dt className="text-text-muted">{t("dispatch.vehicle")}</dt><dd className="font-mono">{d.vehicleNo}</dd></>}
                       {d.ewayBillNo && <><dt className="text-text-muted">{t("dispatch.eway")}</dt><dd className="font-mono">{d.ewayBillNo}</dd></>}
                     </dl>
+                    {/* ORD-06: dispatch photos (loaded vehicle, seals, LR copy), taken on the phone. */}
+                    <div className="mt-sm">
+                      <AttachmentsCard
+                        session={session}
+                        type="dispatch"
+                        entityId={d.id}
+                        t={t}
+                        labels={m.attachments}
+                        title={t("dispatch.photos")}
+                        hint={t("dispatch.photosHint")}
+                        bare
+                        camera
+                      />
+                    </div>
                     {!d.reversed && can(session, "orders.create") && <ReverseDispatch orderId={o.id} dispatchId={d.id} labels={m.dispatch} />}
                   </li>
                 ))}
@@ -191,6 +206,7 @@ async function Content({ params }: PageProps<"/sales/orders/[id]">) {
           </Card>
         </div>
       </div>
+      <AttachmentsCard session={session} type="sales_order" entityId={id} t={t} labels={m.attachments} />
     </>
   );
 }

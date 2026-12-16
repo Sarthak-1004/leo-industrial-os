@@ -1,6 +1,6 @@
 import { callConnector, json, readRequest, UUID } from "../../../shared";
 
-const KINDS = ["ledgers", "bills", "receipts"];
+const KINDS = ["ledgers", "bills", "receipts", "suppliers", "credit_notes", "stock_items"];
 
 /** Upload one chunk (≤ 2,000 records). Re-sending the same chunk is harmless. */
 export async function POST(request: Request, { params }: RouteContext<"/api/connector/v1/runs/[id]/chunks">) {
