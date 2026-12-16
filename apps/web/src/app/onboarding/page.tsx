@@ -7,6 +7,7 @@ import { signOut } from "@/app/login/actions";
 import { isDemoMode } from "@/lib/supabase/env";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { OnboardingForm } from "./onboarding-form";
+import { PACKS } from "@/lib/packs";
 
 export const metadata = { title: "Set up your company" };
 
@@ -35,6 +36,8 @@ async function Onboarding() {
             address: t("company.address"),
             defaultLanguage: t("company.defaultLanguage"),
             optional: t("common.optional"),
+            pack: t("packs.label"),
+            packs: PACKS.map((p) => ({ value: p, label: t(`packs.names.${p}`) })),
             create: t("onboarding.create"),
           }}
         />

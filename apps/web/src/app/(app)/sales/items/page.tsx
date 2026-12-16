@@ -7,6 +7,7 @@ import { can, getSession } from "@/lib/auth/session";
 import { listItems } from "@/lib/data/sales";
 import { getDocumentSettings } from "@/lib/data/settings";
 import { formatINR } from "@/lib/format";
+import { PACK_DEFINITIONS, suggestedUnits } from "@/lib/packs";
 import { ItemForm } from "./item-form";
 
 export const metadata = { title: "Items" };
@@ -23,13 +24,15 @@ async function Content() {
   const [{ t, m }, session] = await Promise.all([getTranslator(), getSession()]);
   // Sales staff and store staff both maintain the item master (save_item allows either).
   if (!can(session, "quotations.create") && !can(session, "inventory.move")) return <NoAccess message={t("common.noAccess")} />;
-  const [items, { units }] = await Promise.all([listItems(session), getDocumentSettings(session)]);
+  const [items, { units: companyUnits }] = await Promise.all([listItems(session), getDocumentSettings(session)]);
+  const units = suggestedUnits(companyUnits, session.tenant.vertical_pack);
+  const categories = PACK_DEFINITIONS[session.tenant.vertical_pack].categories;
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-md">
         <h1 className="text-headline-lg">{t("sales.tabs.items")}</h1>
       </div>
-      <ItemForm labels={{ ...m.sales.items, category: t("inventory.category"), minStock: t("inventory.minStock", { unit: "" }).replace(" ()", "") }} cancel={t("common.cancel")} units={units} />
+      <ItemForm labels={{ ...m.sales.items, category: t("inventory.category"), minStock: t("inventory.minStock", { unit: "" }).replace(" ()", "") }} cancel={t("common.cancel")} units={units} categories={categories} />
       {items.length === 0 ? (
         <Card className="py-xl text-center text-body-sm text-text-muted">{t("sales.items.empty")}</Card>
       ) : (

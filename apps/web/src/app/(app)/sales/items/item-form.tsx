@@ -9,15 +9,15 @@ import type { Item } from "@/lib/data/sales";
 import { saveItem } from "@/lib/sales/actions";
 import { GST_RATES } from "@/lib/sales/pricing";
 
-export function ItemForm({ item, labels, cancel, editLabel, units = [] }: { item?: Item; labels: Messages["sales"]["items"] & { category?: string; minStock?: string }; cancel: string; editLabel?: string; units?: string[] }) {
+export function ItemForm({ item, labels, cancel, editLabel, units = [], categories = [] }: { item?: Item; labels: Messages["sales"]["items"] & { category?: string; minStock?: string }; cancel: string; editLabel?: string; units?: string[]; categories?: string[] }) {
   const [open, setOpen] = useState(false);
   if (!open) {
     return <Button icon={item ? "edit" : "add"} variant={item ? "ghost" : "primary"} onClick={() => setOpen(true)}>{item ? (editLabel ?? "") : labels.new}</Button>;
   }
-  return <Form item={item} labels={labels} cancel={cancel} units={units} onDone={() => setOpen(false)} />;
+  return <Form item={item} labels={labels} cancel={cancel} units={units} categories={categories} onDone={() => setOpen(false)} />;
 }
 
-function Form({ item, labels, cancel, units, onDone }: { item?: Item; labels: Messages["sales"]["items"] & { category?: string; minStock?: string }; cancel: string; units: string[]; onDone: () => void }) {
+function Form({ item, labels, cancel, units, categories, onDone }: { item?: Item; labels: Messages["sales"]["items"] & { category?: string; minStock?: string }; cancel: string; units: string[]; categories: string[]; onDone: () => void }) {
   const [state, action, pending] = useActionState(async (prev: FormState, f: FormData) => {
     const r = await saveItem(prev, f);
     if (r.ok) onDone();
@@ -39,7 +39,9 @@ function Form({ item, labels, cancel, units, onDone }: { item?: Item; labels: Me
         </select>
       </Field>
       <Field label={labels.rate} name="rate" inputMode="decimal" defaultValue={v("rate", item?.defaultRate !== null && item?.defaultRate !== undefined ? String(item.defaultRate / 100) : "")} error={state.fieldErrors?.rate} />
-      <Field label={labels.category ?? "Category"} name="category" defaultValue={v("category", item?.category ?? "")} maxLength={80} />
+      {/* The vertical pack suggests categories; any other can be typed. */}
+      <Field label={labels.category ?? "Category"} name="category" defaultValue={v("category", item?.category ?? "")} maxLength={80} list={`categories-${item?.id ?? "new"}`} />
+      <datalist id={`categories-${item?.id ?? "new"}`}>{categories.map((c) => <option key={c} value={c} />)}</datalist>
       <Field label={labels.minStock ?? "Min stock"} name="minStock" inputMode="decimal" defaultValue={v("minStock", item?.minStock !== null && item?.minStock !== undefined ? String(item.minStock) : "")} />
       <div className="flex items-end gap-sm md:col-span-4">
         <Button type="submit" variant="primary" disabled={pending}>{labels.save}</Button>

@@ -2,7 +2,8 @@
 
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import type { MessageKey } from "@/i18n/config";
+import { isLocale, type MessageKey } from "@/i18n/config";
+import { isPack, PACK_DEFINITIONS } from "@/lib/packs";
 import { getTranslator } from "@/i18n/server";
 import { isDemoMode } from "@/lib/supabase/env";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -75,6 +76,15 @@ export async function createCompany(_prev: FormState, formData: FormData): Promi
     p_default_locale: parsed.data.defaultLocale,
   });
   if (error || typeof tenantId !== "string") return keepSubmitted(formData, await fail(dbErrorKey(error?.message)));
+
+  // Vertical pack: industry defaults, including quotation terms in the company's language.
+  const pack = String(formData.get("pack") ?? "general");
+  if (isPack(pack) && pack !== "general") {
+    const terms = PACK_DEFINITIONS[pack].terms;
+    const lang = isLocale(parsed.data.defaultLocale) ? parsed.data.defaultLocale : "en";
+    const { error: packError } = await supabase.rpc("set_vertical_pack", { p_tenant: tenantId, p_pack: pack, p_terms: terms ? terms[lang] : null });
+    if (packError) console.error(`vertical pack: ${packError.message}`.slice(0, 200));
+  }
 
   (await cookies()).set(TENANT_COOKIE, tenantId, tenantCookieOptions);
   redirect("/");

@@ -13,6 +13,7 @@ import { appOrigin } from "@/lib/origin";
 import { isDemoMode } from "@/lib/supabase/env";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { normalizeContactPhone, parseRupeesToPaise } from "@/lib/validation";
+import { PACK_DEFINITIONS } from "@/lib/packs";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -86,7 +87,7 @@ export async function saveItem(_prev: FormState, f: FormData): Promise<FormState
   if (rate && ratePaise === null) return keep(f, { fieldErrors: { rate: t("forms.errors.invalidAmount") } });
   const id = str(f, "itemId");
   const supabase = await createSupabaseServerClient();
-  const { error } = await supabase.rpc("save_item", {
+  const { data: savedId, error } = await supabase.rpc("save_item", {
     p_tenant: session.tenant.id,
     p_item: UUID.test(id) ? id : null,
     p: {
@@ -97,6 +98,11 @@ export async function saveItem(_prev: FormState, f: FormData): Promise<FormState
     },
   });
   if (error) return keep(f, await fail(error.message.includes("items_sku_key") ? "forms.errors.duplicateCode" : salesErrorKey(error.message)));
+  // Vertical pack: a chemicals company tracks batches on new items (no stock yet, so it can be switched off).
+  if (!UUID.test(id) && typeof savedId === "string" && PACK_DEFINITIONS[session.tenant.vertical_pack].batchesByDefault && can(session, "inventory.move")) {
+    const { error: batchError } = await supabase.rpc("set_item_batch_tracking", { p_item: savedId, p_tracked: true });
+    if (batchError) console.error(`batch default: ${batchError.message}`.slice(0, 200));
+  }
   revalidatePath("/sales/items");
   revalidatePath("/inventory", "layout");
   return { ok: true };

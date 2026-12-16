@@ -8,6 +8,7 @@ export function dbErrorKey(message: string | undefined): MessageKey {
   if (m.includes("your own access")) return "settings.errors.self";
   if (m.includes("different phone or email")) return "invite.errors.mismatch";
   if (m.includes("invalid or expired")) return "invite.errors.invalid";
+  if (m.includes("seat limit reached")) return "billing.errors.seatLimit";
   if (m.includes("permission denied")) return "common.noAccess";
   if (m.includes("duplicate invoice number") || m.includes("receivables_invoice_key")) return "forms.errors.duplicateInvoice";
   if (m.includes("customers_code_key")) return "forms.errors.duplicateCode";

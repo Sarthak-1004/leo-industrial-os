@@ -4,8 +4,9 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { cache } from "react";
 import { isDemoMode } from "@/lib/supabase/env";
+import type { Pack } from "@/lib/packs";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { isPermission, isRole, ROLE_PERMISSIONS, type Permission, type Role } from "./permissions";
+import { billingAllows, type BillingState, isPermission, isRole, ROLE_PERMISSIONS, type Permission, type Role } from "./permissions";
 
 export const TENANT_COOKIE = "leo-tenant";
 
@@ -24,6 +25,8 @@ export type Tenant = {
   tax_display: "detailed" | "summary";
   /** PLAT-06: owners and admins must pass an authenticator-app check. */
   mfa_required: boolean;
+  /** Vertical pack: industry defaults (units, categories, batches, terms). */
+  vertical_pack: Pack;
 };
 
 export type Session = {
@@ -38,6 +41,8 @@ export type Session = {
   permissions: readonly Permission[];
   /** PLAT-08: the branches this member is limited to; empty means every branch. */
   branchIds: string[];
+  /** BILL-02/03: the company's subscription state, for banners; permissions already reflect it. */
+  billing: { state: BillingState; modules: string[] | null; graceEndsOn: string | null; trialEndsOn: string | null };
   /** "aal2" once the user has passed MFA in this session. */
   aal: string | null;
 };
@@ -60,6 +65,7 @@ const DEMO_TENANT: Tenant = {
   default_locale: "en",
   tax_display: "detailed",
   mfa_required: false,
+  vertical_pack: "chemicals",
 };
 
 const demoSession: Session = {
@@ -71,6 +77,7 @@ const demoSession: Session = {
   customRole: null,
   permissions: ROLE_PERMISSIONS.owner,
   branchIds: [],
+  billing: { state: "unmanaged", modules: null, graceEndsOn: null, trialEndsOn: null },
   aal: null,
 };
 
@@ -97,7 +104,7 @@ export const getSession = cache(async (): Promise<Session> => {
     supabase
       .from("memberships")
       .select(
-        "role, branch_ids, custom_role:custom_roles(id, name, permissions, archived_at), tenant:tenants(id, name, legal_name, gstin, state_code, address, udyam_number, msme_category, timezone, default_locale, tax_display, mfa_required)",
+        "role, branch_ids, custom_role:custom_roles(id, name, permissions, archived_at), tenant:tenants(id, name, legal_name, gstin, state_code, address, udyam_number, msme_category, timezone, default_locale, tax_display, mfa_required, vertical_pack)",
       )
       .eq("user_id", userId)
       .eq("status", "active")
@@ -118,6 +125,11 @@ export const getSession = cache(async (): Promise<Session> => {
   const aal = typeof claimsData?.claims?.aal === "string" ? claimsData.claims.aal : null;
   if (active.tenant.mfa_required && mfaApplies(active.role) && aal !== "aal2") redirect("/mfa");
 
+  const { data: billingRow } = await supabase.rpc("my_billing", { p_tenant: active.tenant.id });
+  const b = (billingRow ?? {}) as { state?: BillingState; modules?: string[] | null; grace_ends_on?: string | null; trial_ends_on?: string | null };
+  const billing = { state: b.state ?? "unmanaged", modules: b.modules ?? null, graceEndsOn: b.grace_ends_on ?? null, trialEndsOn: b.trial_ends_on ?? null };
+  const rolePermissions = active.customRole ? active.customRole.permissions.filter(isPermission) : ROLE_PERMISSIONS[active.role];
+
   const phone = profile?.phone ?? null;
   const name = profile?.display_name || (phone ? `+${phone}` : profile?.email) || "User";
 
@@ -127,7 +139,8 @@ export const getSession = cache(async (): Promise<Session> => {
     tenant: active.tenant,
     role: active.role,
     customRole: active.customRole ? { id: active.customRole.id, name: active.customRole.name } : null,
-    permissions: active.customRole ? active.customRole.permissions.filter(isPermission) : ROLE_PERMISSIONS[active.role],
+    permissions: rolePermissions.filter((p) => billingAllows(p, billing)),
+    billing,
     branchIds: active.branchIds,
     memberships: memberships.map((m) => ({ tenantId: m.tenant.id, tenantName: m.tenant.name, role: m.role })),
     aal,

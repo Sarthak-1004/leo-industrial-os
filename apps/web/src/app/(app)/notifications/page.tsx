@@ -24,6 +24,7 @@ const ICONS: Record<string, string> = {
   approval_requested: "approval",
   approval_decided: "task_alt",
   payment_received: "payments",
+  billing_issue: "credit_card_off",
 };
 
 export default function NotificationsPage() {
