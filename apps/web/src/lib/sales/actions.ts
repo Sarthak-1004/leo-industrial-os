@@ -247,7 +247,8 @@ export async function saveQuotation(_prev: FormState, f: FormData): Promise<Form
   if (f.get("intent") === "send") {
     // The draft is already saved: on a send failure go to it anyway (it stays a draft and can be
     // sent from its page), so submitting this form again cannot create a second quotation.
-    const { error: sendError } = await supabase.rpc("send_quotation", { p_quotation: data });
+    // QUO-11: over the approval limits it waits for an approver instead; the page shows that.
+    const { error: sendError } = await supabase.rpc("send_quotation", { p_quotation: data, p_note: str(f, "approvalNote") || null });
     if (sendError) console.error(`send_quotation failed: ${sendError.message}`.slice(0, 300));
   }
   redirect(`/sales/quotations/${data}`);
@@ -263,7 +264,14 @@ export async function quotationAction(_prev: FormState, f: FormData): Promise<Fo
   const supabase = await createSupabaseServerClient();
   let target: string | null = null;
   let error: { message: string } | null = null;
-  if (intent === "send") ({ error } = await supabase.rpc("send_quotation", { p_quotation: id }));
+  if (intent === "send") {
+    const r = await supabase.rpc("send_quotation", { p_quotation: id, p_note: str(f, "approvalNote") || null });
+    error = r.error;
+    if (!error && (r.data as { ok?: boolean } | null)?.ok === false) {
+      revalidatePath(`/sales/quotations/${id}`);
+      return { ok: true, message: (await getTranslator()).t("admin.approvals.sentForApproval") };
+    }
+  }
   else if (intent === "revise" || intent === "duplicate") {
     const r = await supabase.rpc(intent === "revise" ? "revise_quotation" : "duplicate_quotation", { p_quotation: id });
     error = r.error;
@@ -297,12 +305,17 @@ export async function shareQuotation(_prev: ShareState, f: FormData): Promise<Sh
   return { ok: true, url: `${await appOrigin()}/q/${token}` };
 }
 
-export type PriceMemory = { customer: { kind: string; doc: string; on_date: string; rate_paise: number; unit: string }[]; any: { doc: string; on_date: string; rate_paise: number; unit: string; customer: string } | null };
+export type PriceMemory = {
+  customer: { kind: string; doc: string; on_date: string; rate_paise: number; unit: string }[];
+  any: { doc: string; on_date: string; rate_paise: number; unit: string; customer: string } | null;
+  /** QUO-12: the customer's price-list rate, shown for reference. */
+  list?: { price_list: string; rate_paise: number; unit: string } | null;
+};
 
 export async function fetchPriceMemory(customerId: string, itemId: string): Promise<PriceMemory | null> {
   if (isDemoMode()) {
     return itemId === "demo-item-1"
-      ? { customer: [{ kind: "quoted", doc: "QT/2026-27/0061", on_date: "2026-11-02", rate_paise: 9250, unit: "kg" }, { kind: "sold", doc: "SO/2026-27/0355", on_date: "2026-10-12", rate_paise: 9100, unit: "kg" }], any: { doc: "QT/2026-27/0080", on_date: "2026-12-01", rate_paise: 9400, unit: "kg", customer: "Navrang Dyes" } }
+      ? { list: { price_list: "Distributors", rate_paise: 9000, unit: "kg" }, customer: [{ kind: "quoted", doc: "QT/2026-27/0061", on_date: "2026-11-02", rate_paise: 9250, unit: "kg" }, { kind: "sold", doc: "SO/2026-27/0355", on_date: "2026-10-12", rate_paise: 9100, unit: "kg" }], any: { doc: "QT/2026-27/0080", on_date: "2026-12-01", rate_paise: 9400, unit: "kg", customer: "Navrang Dyes" } }
       : null;
   }
   if (!UUID.test(customerId) || !UUID.test(itemId)) return null;
@@ -354,7 +367,7 @@ export async function saveOrder(_prev: FormState, f: FormData): Promise<FormStat
   redirect(`/sales/orders/${data}`);
 }
 
-export type StatusState = FormState & { credit?: Credit };
+export type StatusState = FormState & { credit?: Credit; hold?: boolean };
 
 export async function setOrderStatus(_prev: StatusState, f: FormData): Promise<StatusState> {
   const status = str(f, "status");
@@ -371,8 +384,13 @@ export async function setOrderStatus(_prev: StatusState, f: FormData): Promise<S
     p_credit_reason: str(f, "creditReason") || null,
   });
   if (error) return fail(salesErrorKey(error.message));
-  const result = data as { ok: boolean; credit?: Credit };
-  if (!result.ok) return { credit: result.credit };
+  const result = data as { ok: boolean; credit?: Credit; hold?: boolean; approval?: string };
+  if (!result.ok && result.approval === "pending") {
+    // CRED-03: credit hold is on and this person cannot approve; the request went to the approvers.
+    revalidatePath(`/sales/orders/${id}`);
+    return { ok: true, message: (await getTranslator()).t("admin.approvals.sentForApproval") };
+  }
+  if (!result.ok) return { credit: result.credit, hold: result.hold };
   revalidatePath(`/sales/orders/${id}`);
   revalidatePath("/sales/orders");
   return { ok: true };

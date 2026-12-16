@@ -18,7 +18,7 @@ const SIGNED_SECONDS = 600;
 
 /** A record's files (DATA-06), newest first, each with a short-lived signed link. */
 export async function listAttachments(session: Session, type: AttachableType, entityId: string): Promise<Attachment[]> {
-  if (!canAttach(session.role, type, false)) return [];
+  if (!canAttach(session, type, false)) return [];
   if (session.demo) return demoAttachments(type, entityId);
 
   const supabase = await createSupabaseServerClient();

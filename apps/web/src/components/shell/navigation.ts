@@ -27,6 +27,7 @@ export const SIDEBAR_ITEMS: NavItem[] = [
   { href: "/purchasing", icon: "shopping_cart", labelKey: "nav.purchasing", phase: "Phase 7", anyOf: ["purchasing.view", "inventory.view"] },
   { href: "/job-work", icon: "precision_manufacturing", labelKey: "nav.jobWork", phase: "Phase 7", anyOf: ["inventory.view"] },
   { href: "/reports", icon: "bar_chart", labelKey: "nav.reports", phase: "Phase 2" },
+  { href: "/approvals", icon: "approval", labelKey: "admin.approvals.nav", phase: "Phase 11", anyOf: ["quotations.approve", "credit.approve"] },
   { href: "/settings", icon: "settings", labelKey: "nav.settings", phase: "Phase 1", anyOf: ["settings.view", "users.view", "audit.view", "tally.manage"] },
 ];
 

@@ -4,13 +4,14 @@ import { useActionState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field, FormError, inputClass } from "@/components/ui/field";
+import { GstinFetch } from "@/components/ui/gstin-fetch";
 import type { Messages } from "@/i18n/messages/en";
 import type { FormState } from "@/lib/auth/actions";
 import type { Supplier } from "@/lib/data/operate";
 import { saveSupplier } from "@/lib/purchasing/actions";
 
 /** CRM-02: supplier master, including whether they are a job worker (JOB-01). */
-export function SupplierForm({ supplier, labels, optional }: { supplier?: Supplier; labels: Messages["suppliers"]; optional: string }) {
+export function SupplierForm({ supplier, labels, optional, gstLabels }: { supplier?: Supplier; labels: Messages["suppliers"]; optional: string; gstLabels?: { fetch: string; fetched: string } }) {
   const [state, action, pending] = useActionState(saveSupplier, {} as FormState);
   const fe = state.fieldErrors ?? {};
   const v = (name: string, fallback: string | number | null | undefined) => state.values?.[name] ?? String(fallback ?? "");
@@ -22,7 +23,8 @@ export function SupplierForm({ supplier, labels, optional }: { supplier?: Suppli
       <Card className="grid gap-md sm:grid-cols-2">
         <Field label={labels.name} name="name" defaultValue={v("name", supplier?.name)} required maxLength={200} error={fe.name} className="sm:col-span-2" />
         <Field label={labels.code} name="code" defaultValue={v("code", supplier?.code)} maxLength={40} optionalLabel={optional} />
-        <Field label={labels.gstin} name="gstin" defaultValue={v("gstin", supplier?.gstin)} maxLength={15} optionalLabel={optional} error={fe.gstin} className="font-mono" />
+        <Field label={labels.gstin} name="gstin" defaultValue={v("gstin", supplier?.gstin)} maxLength={15} optionalLabel={optional} error={fe.gstin} className="font-mono"
+          hint={gstLabels && <GstinFetch fields={{ name: "name", city: "city", address: "address" }} labels={gstLabels} />} />
         <label className="flex flex-col gap-xs sm:col-span-2">
           <span className="text-label-md text-text-muted">{labels.address}</span>
           <textarea name="address" rows={2} maxLength={500} defaultValue={v("address", supplier?.address)} className={inputClass} />

@@ -11,7 +11,8 @@ import type { MessageKey } from "@/i18n/config";
 import { getTranslator } from "@/i18n/server";
 import { can, getSession } from "@/lib/auth/session";
 import { listMembers } from "@/lib/data/collections";
-import { getReport, isReportKey, REPORTS, reportFilters } from "@/lib/data/reports";
+import { BRANCH_REPORTS, getReport, isReportKey, REPORTS, reportFilters } from "@/lib/data/reports";
+import { listBranches } from "@/lib/data/admin";
 import { formatDay, todayIso } from "@/lib/format";
 import { cellText, isNumeric } from "@/lib/reports/format";
 import { TargetForm } from "./target-form";
@@ -35,9 +36,10 @@ async function Content({ params, searchParams }: Props) {
   if (!can(session, def.permission)) return <NoAccess message={t("common.noAccess")} />;
 
   const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
-  const filters = reportFilters(session, { from: one(query.from), to: one(query.to), person: one(query.person) });
+  const filters = reportFilters(session, { from: one(query.from), to: one(query.to), person: one(query.person), branch: one(query.branch) });
+  const branches = BRANCH_REPORTS.includes(report) ? await listBranches(session) : [];
   const [data, members] = await Promise.all([getReport(session, report, filters), def.person ? listMembers(session) : Promise.resolve(null)]);
-  const qs = new URLSearchParams({ from: filters.from, to: filters.to, ...(filters.person ? { person: filters.person } : {}) }).toString();
+  const qs = new URLSearchParams({ from: filters.from, to: filters.to, ...(filters.person ? { person: filters.person } : {}), ...(filters.branch ? { branch: filters.branch } : {}) }).toString();
   const personName = filters.person ? members?.find((m) => m.userId === filters.person)?.name : null;
   const target = data.totals.target_paise;
 
@@ -65,6 +67,8 @@ async function Content({ params, searchParams }: Props) {
         to={filters.to}
         person={filters.person}
         members={members}
+        branch={filters.branch}
+        branches={branches}
         max={todayIso(session.tenant.timezone)}
         t={t}
       />

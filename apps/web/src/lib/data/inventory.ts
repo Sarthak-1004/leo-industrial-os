@@ -2,7 +2,7 @@ import "server-only";
 import type { Session } from "@/lib/auth/session";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
-export type StockRow = { itemId: string; name: string; sku: string | null; unit: string; category: string | null; minStock: number | null; onHand: number; onOrder: number; isLow: boolean; lastMovementAt: string | null; atJobWorkers: number };
+export type StockRow = { itemId: string; name: string; sku: string | null; unit: string; category: string | null; minStock: number | null; onHand: number; onOrder: number; isLow: boolean; lastMovementAt: string | null; atJobWorkers: number; reserved?: number; available?: number };
 export type Movement = { id: string; type: string; qtyBase: number; unitEntered: string; qtyEntered: number; balanceAfter: number; reason: string | null; referenceType: string | null; referenceId: string | null; actorId: string | null; occurredAt: string };
 export type ItemUnit = { id: string; unit: string; factor: number };
 export type Dispatch = { id: string; number: string; date: string; transporter: string | null; lrNumber: string | null; vehicleNo: string | null; ewayBillNo: string | null; invoiceRef: string | null; reversed: boolean; lines: { orderLineId: string; qty: number }[] };
@@ -23,6 +23,8 @@ const toStock = (r: Row): StockRow => ({
   isLow: Boolean(r.is_low),
   lastMovementAt: s(r.last_movement_at),
   atJobWorkers: n(r.at_job_workers),
+  reserved: r.reserved === undefined ? undefined : n(r.reserved),
+  available: r.available === undefined ? undefined : n(r.available),
 });
 
 const DEMO_STOCK: StockRow[] = [

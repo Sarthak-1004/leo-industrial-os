@@ -39,6 +39,7 @@ async function Content({ params }: PageProps<"/inventory/[id]">) {
   const today = todayIso(session.tenant.timezone);
   const choices = batchStock.filter((b) => b.batchId).map((b) => ({ batchId: b.batchId!, batchNo: b.batchNo ?? "", locationId: b.locationId, expiryDate: b.expiryDate, onHand: b.onHand, isExpired: b.isExpired }));
   const showBatches = operate.batchTracked || godowns.length > 1 || operate.atJobWorkers > 0;
+  const batches = [...new Map(batchStock.filter((x) => x.batchId).map((x) => [x.batchId!, { id: x.batchId!, no: x.batchNo ?? "—" }])).values()];
   return (
     <>
       <div>
@@ -166,6 +167,20 @@ async function Content({ params }: PageProps<"/inventory/[id]">) {
           </Card>
         </div>
       </div>
+      {operate.batchTracked && batches.length > 0 && (
+        // INV-10: certificates per batch, shared on the order link once the batch is dispatched.
+        <Card className="flex flex-col gap-sm">
+          <CardHeader title={t("admin.batchDocs.title")} />
+          <p className="text-body-sm text-text-muted">{t("admin.batchDocs.hint")}</p>
+          <ul className="flex flex-col divide-y divide-border">
+            {batches.map((b) => (
+              <li key={b.id} className="py-sm">
+                <AttachmentsCard session={session} type="batch" entityId={b.id} t={t} labels={m.attachments} title={t("admin.batchDocs.batch", { batch: b.no })} bare />
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
       <AttachmentsCard session={session} type="item" entityId={id} t={t} labels={m.attachments} />
     </>
   );

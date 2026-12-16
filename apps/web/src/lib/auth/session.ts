@@ -5,7 +5,7 @@ import { connection } from "next/server";
 import { cache } from "react";
 import { isDemoMode } from "@/lib/supabase/env";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { hasPermission, isRole, type Permission, type Role } from "./permissions";
+import { isPermission, isRole, ROLE_PERMISSIONS, type Permission, type Role } from "./permissions";
 
 export const TENANT_COOKIE = "leo-tenant";
 
@@ -32,6 +32,12 @@ export type Session = {
   tenant: Tenant;
   role: Role;
   memberships: { tenantId: string; tenantName: string; role: Role }[];
+  /** PLAT-09: the company's custom role this member holds, if any; it replaces the role's permissions. */
+  customRole: { id: string; name: string } | null;
+  /** What this member may do here: the custom role's list, else the built-in role's. */
+  permissions: readonly Permission[];
+  /** PLAT-08: the branches this member is limited to; empty means every branch. */
+  branchIds: string[];
   /** "aal2" once the user has passed MFA in this session. */
   aal: string | null;
 };
@@ -62,10 +68,14 @@ const demoSession: Session = {
   tenant: DEMO_TENANT,
   role: "owner",
   memberships: [{ tenantId: DEMO_TENANT.id, tenantName: DEMO_TENANT.name, role: "owner" }],
+  customRole: null,
+  permissions: ROLE_PERMISSIONS.owner,
+  branchIds: [],
   aal: null,
 };
 
-type MembershipRow = { role: string; tenant: Tenant | null };
+type CustomRoleRow = { id: string; name: string; permissions: string[]; archived_at: string | null };
+type MembershipRow = { role: string; branch_ids: string[] | null; custom_role: CustomRoleRow | null; tenant: Tenant | null };
 
 /**
  * The signed-in user, their active company and role. Redirects to /login when
@@ -87,7 +97,7 @@ export const getSession = cache(async (): Promise<Session> => {
     supabase
       .from("memberships")
       .select(
-        "role, tenant:tenants(id, name, legal_name, gstin, state_code, address, udyam_number, msme_category, timezone, default_locale, tax_display, mfa_required)",
+        "role, branch_ids, custom_role:custom_roles(id, name, permissions, archived_at), tenant:tenants(id, name, legal_name, gstin, state_code, address, udyam_number, msme_category, timezone, default_locale, tax_display, mfa_required)",
       )
       .eq("user_id", userId)
       .eq("status", "active")
@@ -97,8 +107,8 @@ export const getSession = cache(async (): Promise<Session> => {
   if (error) throw new Error(`Could not load memberships: ${error.message}`);
 
   const memberships = (rows ?? [])
-    .filter((r): r is { role: Role; tenant: Tenant } => r.tenant !== null && isRole(r.role))
-    .map((r) => ({ tenant: r.tenant, role: r.role }));
+    .filter((r): r is MembershipRow & { role: Role; tenant: Tenant } => r.tenant !== null && isRole(r.role))
+    .map((r) => ({ tenant: r.tenant, role: r.role, branchIds: r.branch_ids ?? [], customRole: r.custom_role?.archived_at ? null : r.custom_role }));
   if (memberships.length === 0) redirect("/onboarding");
 
   const preferred = (await cookies()).get(TENANT_COOKIE)?.value;
@@ -116,6 +126,9 @@ export const getSession = cache(async (): Promise<Session> => {
     user: { id: userId, name, initials: initialsOf(profile?.display_name || name), phone, email: profile?.email ?? null },
     tenant: active.tenant,
     role: active.role,
+    customRole: active.customRole ? { id: active.customRole.id, name: active.customRole.name } : null,
+    permissions: active.customRole ? active.customRole.permissions.filter(isPermission) : ROLE_PERMISSIONS[active.role],
+    branchIds: active.branchIds,
     memberships: memberships.map((m) => ({ tenantId: m.tenant.id, tenantName: m.tenant.name, role: m.role })),
     aal,
   };
@@ -126,6 +139,7 @@ export function mfaApplies(role: Role): boolean {
   return role === "owner" || role === "admin";
 }
 
-export function can(session: Session, permission: Permission): boolean {
-  return hasPermission(session.role, permission);
+/** Whether the member may do this. The database checks again; this only decides what the UI offers. */
+export function can(session: Pick<Session, "permissions">, permission: Permission): boolean {
+  return session.permissions.includes(permission);
 }

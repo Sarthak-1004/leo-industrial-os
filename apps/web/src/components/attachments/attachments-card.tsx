@@ -35,9 +35,9 @@ export async function AttachmentsCard({ session, type, entityId, t, labels, titl
   camera?: boolean;
   hint?: string;
 }) {
-  if (!canAttach(session.role, type, false)) return null;
+  if (!canAttach(session, type, false)) return null;
   const files = await listAttachments(session, type, entityId);
-  const canWrite = canAttach(session.role, type, true) && !session.demo;
+  const canWrite = canAttach(session, type, true) && !session.demo;
   if (bare && files.length === 0 && !canWrite) return null;
   const Wrapper = bare ? "div" : Card;
 

@@ -13,6 +13,8 @@ type PublicOrder = {
   company: string; customer: string; locale: string;
   lines: { description: string; qty: number; unit: string; dispatched: number }[];
   dispatches: { number: string; date: string; transporter: string | null; lr_number: string | null; vehicle_no: string | null; eway_bill_no: string | null }[];
+  /** INV-10: COA / MSDS of the batches dispatched against this order. */
+  documents?: { id: string; file_name: string; batch_no: string; item: string }[];
 };
 
 const DEMO: PublicOrder = {
@@ -96,6 +98,22 @@ async function Content({ params }: PageProps<"/o/[token]">) {
             </div>
           ))}
         </section>
+        {(o.documents?.length ?? 0) > 0 && (
+          <section className="flex flex-col gap-sm rounded-card border border-border bg-surface p-md">
+            <h2 className="text-title-md">{t("admin.batchDocs.publicTitle")}</h2>
+            <ul className="divide-y divide-border">
+              {o.documents!.map((d) => (
+                <li key={d.id} className="flex items-center justify-between gap-sm py-xs text-body-sm">
+                  <span className="min-w-0">
+                    <span className="block truncate font-medium">{d.file_name}</span>
+                    <span className="block text-label-md text-text-muted">{d.item} · {t("admin.batchDocs.batch", { batch: d.batch_no })}</span>
+                  </span>
+                  <a href={`/o/${token}/doc/${d.id}`} className="shrink-0 text-label-lg text-info hover:underline">{t("admin.batchDocs.download")}</a>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
         <p className="text-center text-label-sm text-text-muted">{t("statement.poweredBy")}</p>
       </div>
     </main>

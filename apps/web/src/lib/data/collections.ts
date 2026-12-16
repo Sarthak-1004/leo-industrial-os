@@ -222,6 +222,8 @@ function toCustomer(r: Row): Customer {
     notes: str(r.notes),
     source: r.source as Customer["source"],
     archived: r.archived_at !== null,
+    branchId: str(r.branch_id),
+    priceListId: str(r.price_list_id),
   };
 }
 

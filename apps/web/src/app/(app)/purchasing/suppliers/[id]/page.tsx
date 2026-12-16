@@ -44,7 +44,7 @@ async function Content({ params }: PageProps<"/purchasing/suppliers/[id]">) {
           {supplier.isJobWorker && can(session, "inventory.move") && <ButtonLink href={`/job-work/new?supplier=${supplier.id}`} icon="precision_manufacturing">{t("jobWork.new")}</ButtonLink>}
         </div>
       </div>
-      {canEdit ? <SupplierForm supplier={supplier} labels={m.suppliers} optional={t("common.optional")} /> : null}
+      {canEdit ? <SupplierForm supplier={supplier} labels={m.suppliers} optional={t("common.optional")} gstLabels={{ fetch: t("admin.gst.fetch"), fetched: t("admin.gst.fetched") }} /> : null}
       {pos.length > 0 && (
         <Card className="flex flex-col gap-sm">
           <CardHeader title={t("purchasing.tabs.orders")} />

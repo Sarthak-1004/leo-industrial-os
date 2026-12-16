@@ -22,6 +22,7 @@ export async function GET(request: Request, { params }: RouteContext<"/reports/s
     from: url.searchParams.get("from") ?? undefined,
     to: url.searchParams.get("to") ?? undefined,
     person: url.searchParams.get("person") ?? undefined,
+    branch: url.searchParams.get("branch") ?? undefined,
   });
   const data = await getReport(session, report, filters);
   const rowCount = def.sections.reduce((n, s) => n + (data.sections[s.key]?.length ?? 0), 0);

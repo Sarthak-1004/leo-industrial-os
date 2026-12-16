@@ -29,6 +29,8 @@ async function Content({ searchParams }: PageProps<"/inventory">) {
   const rows = all.filter((r) => (view === "low" ? r.isLow : true) && (!q || [r.name, r.sku, r.category].some((v) => v?.toLowerCase().includes(q))));
   const th = "px-md py-sm text-label-md text-text-muted";
   const showJw = all.some((r) => r.atJobWorkers > 0);
+  // ORD-11: shown once any stock is held for orders.
+  const showReserved = all.some((r) => (r.reserved ?? 0) > 0);
   return (
     <>
       <div className="flex flex-col gap-md lg:flex-row lg:items-center lg:justify-between">
@@ -73,6 +75,8 @@ async function Content({ searchParams }: PageProps<"/inventory">) {
                 <th className={th}>{t("inventory.cols.item")}</th>
                 <th className={th}>{t("inventory.cols.category")}</th>
                 <th className={`${th} text-right`}>{t("inventory.cols.onHand")}</th>
+                {showReserved && <th className={`${th} text-right`}>{t("admin.stock.reserved")}</th>}
+                {showReserved && <th className={`${th} text-right`}>{t("admin.stock.available")}</th>}
                 {showJw && <th className={`${th} text-right`}>{t("godowns.atJobWorkers")}</th>}
                 <th className={`${th} text-right`}>{t("inventory.cols.onOrder")}</th>
                 <th className={`${th} text-right`}>{t("inventory.cols.min")}</th>
@@ -90,6 +94,8 @@ async function Content({ searchParams }: PageProps<"/inventory">) {
                   <td className={`px-md py-sm text-right tabular-nums ${r.onHand < 0 ? "text-danger-text" : ""}`}>
                     {formatNumber(r.onHand)} {r.unit} {r.isLow && <Badge tone="danger" className="ml-xs">{t("inventory.low")}</Badge>}
                   </td>
+                  {showReserved && <td className="px-md py-sm text-right tabular-nums text-text-muted">{r.reserved ? `${formatNumber(r.reserved)} ${r.unit}` : "—"}</td>}
+                  {showReserved && <td className={`px-md py-sm text-right tabular-nums ${(r.available ?? 0) < 0 ? "text-danger-text" : ""}`}>{formatNumber(r.available ?? r.onHand)} {r.unit}</td>}
                   {showJw && <td className="px-md py-sm text-right tabular-nums text-text-muted">{r.atJobWorkers ? `${formatNumber(r.atJobWorkers)} ${r.unit}` : "—"}</td>}
                   <td className="px-md py-sm text-right tabular-nums text-text-muted">{r.onOrder ? `${formatNumber(r.onOrder)} ${r.unit}` : "—"}</td>
                   <td className="px-md py-sm text-right tabular-nums text-text-muted">{r.minStock !== null ? formatNumber(r.minStock) : "—"}</td>

@@ -13,6 +13,7 @@ import { PageSkeleton } from "@/components/ui/page-skeleton";
 import type { MessageKey } from "@/i18n/config";
 import { getCollectionsSummary, getMsmeAlerts, getPromisesDueToday, listCustomerBalances, listMembers } from "@/lib/data/collections";
 import { type DashboardOverview, getDashboardOverview, reportFilters } from "@/lib/data/reports";
+import { listBranches } from "@/lib/data/admin";
 import { OPEN_STAGES } from "@/lib/data/sales";
 import { getTallyStatus } from "@/lib/data/tally";
 import { ActionList } from "@/components/intel/action-list";
@@ -119,11 +120,11 @@ async function TodayContent({ searchParams }: PageProps<"/">) {
   const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
   // DASH-03: period and person filters. A sales executive always sees their own figures.
   const teamView = session.role !== "sales_executive";
-  const filters = reportFilters(session, { from: one(query.from), to: one(query.to), person: teamView ? one(query.person) : undefined });
+  const filters = reportFilters(session, { from: one(query.from), to: one(query.to), person: teamView ? one(query.person) : undefined, branch: one(query.branch) });
   const filtered = Boolean(one(query.from) || one(query.to) || filters.person);
-  const [overview, members] = await Promise.all([getDashboardOverview(session, filters), teamView ? listMembers(session) : Promise.resolve(null)]);
+  const [overview, members, branches] = await Promise.all([getDashboardOverview(session, filters), teamView ? listMembers(session) : Promise.resolve(null), listBranches(session)]);
   const filter = (
-    <PeriodFilter action="/" from={filters.from} to={filters.to} person={filters.person} members={members} max={todayIso(session.tenant.timezone)} t={t} />
+    <PeriodFilter action="/" from={filters.from} to={filters.to} person={filters.person} members={members} branch={filters.branch} branches={branches} max={todayIso(session.tenant.timezone)} t={t} />
   );
   // Roles without receivables access (store, purchase) see the module overview instead of money.
   const setup = <SetupChecklist progress={await getSetupProgress(session)} canManage={can(session, "settings.manage")} t={t} />;

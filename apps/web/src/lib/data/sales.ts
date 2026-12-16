@@ -42,6 +42,8 @@ export type DocLine = {
   taxablePaise: number;
   taxPaise: number;
   dispatchedQty?: number;
+  /** ORD-11: stock held for this order line. */
+  reservedQty?: number;
 };
 export type Totals = { subtotal: number; discount: number; taxable: number; cgst: number; sgst: number; igst: number; total: number; interstate: boolean };
 
@@ -121,6 +123,7 @@ const toLine = (r: Row): DocLine => ({
   taxablePaise: n(r.taxable_paise),
   taxPaise: n(r.tax_paise),
   dispatchedQty: r.dispatched_qty === undefined ? undefined : n(r.dispatched_qty),
+  reservedQty: r.reserved_qty === undefined ? undefined : n(r.reserved_qty),
 });
 
 // ---------------------------------------------------------------------------

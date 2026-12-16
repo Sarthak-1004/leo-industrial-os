@@ -21,7 +21,7 @@ async function Content() {
   return (
     <>
       <h1 className="text-headline-lg">{t("suppliers.new")}</h1>
-      <SupplierForm labels={m.suppliers} optional={t("common.optional")} />
+      <SupplierForm labels={m.suppliers} optional={t("common.optional")} gstLabels={{ fetch: t("admin.gst.fetch"), fetched: t("admin.gst.fetched") }} />
     </>
   );
 }

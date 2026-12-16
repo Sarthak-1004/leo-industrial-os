@@ -87,11 +87,11 @@ export const TEMPLATES: Record<TemplateKey, Template> = {
     },
   },
   store_digest: {
-    params: ["company", "date", "dispatches_due", "due_list", "low", "low_items", "jobwork_near", "app_link"],
+    params: ["company", "date", "dispatches_due", "due_list", "low", "low_items", "jobwork_near", "receipts_due", "app_link"],
     body: {
-      en: "Good morning. Store for {{1}}, {{2}}: {{3}} orders due for dispatch ({{4}}). Below minimum stock: {{5}} items ({{6}}). Job-work challans near the return deadline: {{7}}. Open Leo: {{8}}",
-      gu: "સુપ્રભાત. {{1}} સ્ટોર, {{2}}: {{3}} ઓર્ડર રવાનગી માટે બાકી ({{4}}). ન્યૂનતમથી ઓછો સ્ટોક: {{5}} આઇટમ ({{6}}). પરત તારીખ નજીક જોબ-વર્ક ચલણ: {{7}}. Leo ખોલો: {{8}}",
-      hi: "सुप्रभात. {{1}} स्टोर, {{2}}: {{3}} ऑर्डर रवानगी के लिए बाकी ({{4}}). न्यूनतम से कम स्टॉक: {{5}} आइटम ({{6}}). वापसी तिथि के पास जॉब-वर्क चालान: {{7}}. Leo खोलें: {{8}}",
+      en: "Good morning. Store for {{1}}, {{2}}: {{3}} orders due for dispatch ({{4}}). Below minimum stock: {{5}} items ({{6}}). Job-work challans near the return deadline: {{7}}. Purchase deliveries due or late: {{8}}. Open Leo: {{9}}",
+      gu: "સુપ્રભાત. {{1}} સ્ટોર, {{2}}: {{3}} ઓર્ડર રવાનગી માટે બાકી ({{4}}). ન્યૂનતમથી ઓછો સ્ટોક: {{5}} આઇટમ ({{6}}). પરત તારીખ નજીક જોબ-વર્ક ચલણ: {{7}}. બાકી કે મોડી ખરીદી ડિલિવરી: {{8}}. Leo ખોલો: {{9}}",
+      hi: "सुप्रभात. {{1}} स्टोर, {{2}}: {{3}} ऑर्डर रवानगी के लिए बाकी ({{4}}). न्यूनतम से कम स्टॉक: {{5}} आइटम ({{6}}). वापसी तिथि के पास जॉब-वर्क चालान: {{7}}. बाकी या देर वाली खरीद डिलीवरी: {{8}}. Leo खोलें: {{9}}",
     },
   },
   // DIG-04 weekly owner summary, Monday morning: last week against the week before.
@@ -192,6 +192,7 @@ export function paramValues(params: Record<string, unknown>, extras: { link?: st
     quotes_expiring: String(params.quotes_expiring ?? 0),
     orders_due: String(params.orders_due ?? 0),
     dispatches_due: String(params.dispatches_due ?? 0),
+    receipts_due: String(params.receipts_due ?? 0),
     due_list: String(params.due_list || "—"),
     low_items: String(params.low_items || "—"),
     week: params.week_from && params.week_to ? `${formatDay(String(params.week_from))} – ${formatDay(String(params.week_to))}` : "",

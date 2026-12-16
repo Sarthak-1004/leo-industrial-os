@@ -81,6 +81,9 @@ export type Customer = {
   notes: string | null;
   source: "manual" | "import" | "tally";
   archived: boolean;
+  /** PLAT-08 / QUO-12 (not set in demo data). */
+  branchId?: string | null;
+  priceListId?: string | null;
 };
 
 export type InvoiceStatus = "open" | "part_paid" | "paid" | "cancelled";

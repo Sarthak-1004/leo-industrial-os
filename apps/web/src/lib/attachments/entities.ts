@@ -1,11 +1,11 @@
-import { hasPermission, type Permission, type Role } from "@/lib/auth/permissions";
+import type { Permission } from "@/lib/auth/permissions";
 
 /**
  * Records that can carry files (DATA-06). The permission rules mirror app.can_attach in the
  * database, which is what actually enforces them; these only decide what the UI offers.
  */
 export const ATTACHABLE = [
-  "customer", "enquiry", "quotation", "sales_order", "dispatch", "supplier", "purchase_order", "job_work_challan", "item",
+  "customer", "enquiry", "quotation", "sales_order", "dispatch", "supplier", "purchase_order", "job_work_challan", "item", "batch",
 ] as const;
 export type AttachableType = (typeof ATTACHABLE)[number];
 
@@ -20,14 +20,16 @@ const RULES: Record<AttachableType, { view: Permission[]; write: Permission[]; p
   purchase_order: { view: ["purchasing.view"], write: ["purchasing.create"], path: "/purchasing/orders" },
   job_work_challan: { view: ["inventory.view"], write: ["inventory.move"], path: "/job-work" },
   item: { view: ["inventory.view"], write: ["inventory.move"], path: "/inventory" },
+  // INV-10: a batch's COA / MSDS, shown on its item's page and on the order link.
+  batch: { view: ["inventory.view", "orders.view"], write: ["inventory.move"], path: "/inventory" },
 };
 
 export function isAttachable(value: unknown): value is AttachableType {
   return typeof value === "string" && (ATTACHABLE as readonly string[]).includes(value);
 }
 
-export function canAttach(role: Role, type: AttachableType, write: boolean): boolean {
-  return (write ? RULES[type].write : RULES[type].view).some((p) => hasPermission(role, p));
+export function canAttach(session: { permissions: readonly Permission[] }, type: AttachableType, write: boolean): boolean {
+  return (write ? RULES[type].write : RULES[type].view).some((p) => session.permissions.includes(p));
 }
 
 /**
@@ -35,7 +37,7 @@ export function canAttach(role: Role, type: AttachableType, write: boolean): boo
  * its own, so every order page is refreshed (`layout`).
  */
 export function recordPath(type: AttachableType, id: string): { path: string; type?: "layout" } {
-  return type === "dispatch" ? { path: RULES[type].path, type: "layout" } : { path: `${RULES[type].path}/${id}` };
+  return type === "dispatch" || type === "batch" ? { path: RULES[type].path, type: "layout" } : { path: `${RULES[type].path}/${id}` };
 }
 
 export const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024;

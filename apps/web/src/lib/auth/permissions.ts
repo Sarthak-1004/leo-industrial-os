@@ -36,6 +36,7 @@ export const PERMISSIONS = [
   "receivables.export",
   "receipts.create",
   "reminders.send",
+  "credit.approve",
   "enquiries.view",
   "enquiries.create",
   "enquiries.edit",
@@ -83,7 +84,7 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
   accounts: [
     "customers.view", "customers.edit", "customers.export",
     "receivables.view", "receivables.edit", "receivables.export",
-    "receipts.create", "reminders.send",
+    "receipts.create", "reminders.send", "credit.approve",
     "orders.view",
     "reports.view", "reports.export",
   ],
@@ -101,4 +102,8 @@ export function hasPermission(role: Role, permission: Permission): boolean {
 
 export function isRole(value: unknown): value is Role {
   return typeof value === "string" && (ROLES as readonly string[]).includes(value);
+}
+
+export function isPermission(value: unknown): value is Permission {
+  return typeof value === "string" && (PERMISSIONS as readonly string[]).includes(value);
 }
