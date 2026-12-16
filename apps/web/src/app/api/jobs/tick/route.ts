@@ -3,7 +3,8 @@ import { runWorker } from "@/lib/worker/run";
 import { workerDeps } from "@/lib/worker/deps";
 
 /**
- * Cron entry point (see vercel.json: daily on Vercel Hobby, every 5 minutes on Pro): schedules
+ * Cron entry point, called every 5 minutes by .github/workflows/worker-tick.yml (Vercel's daily
+ * cron in vercel.json is a backup; on Vercel Pro it can run every 5 minutes instead): schedules
  * reminders, digests and notifications, then sends what is due. Manual reminders and dispatch
  * messages are also sent right away by the action that queued them (lib/worker/send-soon.ts).
  * Authenticated with CRON_SECRET (Vercel sends it as a bearer token automatically).

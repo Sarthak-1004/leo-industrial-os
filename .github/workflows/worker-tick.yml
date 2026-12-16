@@ -1,0 +1,44 @@
+# Runs the message worker (/api/jobs/tick) every 5 minutes, since Vercel's Hobby plan only allows
+# a daily cron. The tick schedules reminders, digests (at each person's digest time), Tally-stale
+# alerts and reports, then sends whatever is due. It is safe to run alongside the daily Vercel
+# cron: messages are claimed with SKIP LOCKED and scheduled once per dedupe key.
+#
+# Setup (repository → Settings → Secrets and variables → Actions):
+#   secret   CRON_SECRET  the same value as CRON_SECRET on Vercel
+#   variable LEO_APP_URL  e.g. https://leo-industrial-os.vercel.app (no trailing slash)
+# Until both are set, the job skips the call and succeeds.
+#
+# GitHub runs schedules only from the default branch, on a best-effort basis (a run may start
+# several minutes late during busy periods). "Run workflow" on the Actions tab triggers one now.
+name: Worker tick
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: worker-tick
+  cancel-in-progress: false
+
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Call /api/jobs/tick
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          LEO_APP_URL: ${{ vars.LEO_APP_URL }}
+        run: |
+          if [ -z "$CRON_SECRET" ] || [ -z "$LEO_APP_URL" ]; then
+            echo "::warning::CRON_SECRET secret or LEO_APP_URL variable is not set; skipping."
+            exit 0
+          fi
+          curl --fail-with-body --silent --show-error --max-time 240 \
+            --retry 2 --retry-delay 10 --retry-all-errors \
+            -X POST -H "Authorization: Bearer $CRON_SECRET" \
+            "${LEO_APP_URL%/}/api/jobs/tick"
+          echo

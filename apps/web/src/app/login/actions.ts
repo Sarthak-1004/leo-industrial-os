@@ -1,7 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { derivedPassword } from "@/lib/auth/email-login";
+import { derivedPassword, loginMethod } from "@/lib/auth/email-login";
 import { recordSignIn, recordSignInFailure } from "@/lib/auth/security-events";
 import { appOrigin } from "@/lib/origin";
 import { isDemoMode } from "@/lib/supabase/env";
@@ -59,9 +59,12 @@ export async function requestOtp(_prev: LoginState, formData: FormData): Promise
 /**
  * TEMPORARY email-only sign-in: email in, signed in (see lib/auth/email-login.ts for the risk).
  * Signs in, or creates the account on first use (needs "Confirm email" off in Supabase).
+ * Server actions can be called directly, not only from the form, so this re-checks the method:
+ * with OTP on, an email address alone must never sign anyone in.
  */
 export async function signInWithEmail(_prev: LoginState, formData: FormData): Promise<LoginState> {
   if (isDemoMode()) return { step: "request", method: "email", error: "demoMode" };
+  if (loginMethod() !== "email") return { step: "request", method: "email", error: "notConfigured" };
   const parsed = emailSchema.safeParse(formData.get("email") ?? "");
   if (!parsed.success) return { step: "request", method: "email", error: "invalidEmail" };
   const password = derivedPassword(parsed.data);
